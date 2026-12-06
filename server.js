@@ -57,12 +57,9 @@ function serveStatic(req, res) {
   }
   fs.readFile(file, (err, data) => {
     if (err?.code === "EPERM" || err?.code === "EACCES") {
-      // Seen after `brew upgrade node`: the running process outlives its deleted binary and macOS
-      // stops letting it read ~/Downloads. Exit so launchd (KeepAlive) restarts it on the new Node.
-      console.error(`Can't read ${file} (${err.code}). Restarting so the server runs on the current Node binary.`);
-      send(res, 503, "Tally is restarting. Reopen the panel in a few seconds.");
-      setTimeout(() => process.exit(1), 100);
-      return;
+      if (nodeBinaryGone()) return restartForNewNode(res);
+      console.error(`Can't read ${file} (${err.code}).`);
+      return send(res, 500, "Tally can't read one of its files. See ~/Library/Logs/Tally/server.log.");
     }
     if (err) return send(res, 404, "Not found");
     res.writeHead(200, {
@@ -324,6 +321,20 @@ if (USE_HTTP) {
   const tls = { cert: fs.readFileSync(cert), key: fs.readFileSync(key) };
   makeServer = () => https.createServer(tls, handler);
 }
+
+// After `brew upgrade node` the running process outlives its deleted binary, and macOS then stops
+// letting it read ~/Downloads (every file read fails). Exit so launchd (KeepAlive) restarts the
+// server on the current Node. Checked once a minute, and right away when a static file can't be read.
+const NODE_BINARY = process.execPath;
+function nodeBinaryGone() {
+  return !fs.existsSync(NODE_BINARY);
+}
+function restartForNewNode(res) {
+  console.error(`Node at ${NODE_BINARY} was removed (upgraded?). Exiting so launchd restarts Tally on the current Node.`);
+  if (res) send(res, 503, "Tally is restarting. Reopen the panel in a few seconds.");
+  setTimeout(() => process.exit(1), 100);
+}
+setInterval(() => { if (nodeBinaryGone()) restartForNewNode(); }, 60_000).unref();
 
 // Loopback only (IPv4 + IPv6) — never exposed to the network.
 for (const host of ["127.0.0.1", "::1"]) {

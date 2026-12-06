@@ -5,7 +5,7 @@
 //   run     - async (args, ctx) => result object (serialized back to the model)
 
 import { shiftFormulaRows } from "./formulas.js";
-import { findColumn, compareRows, issueText } from "./compare.js";
+import { findColumn, compareRows, issueText, asText } from "./compare.js";
 
 const MAX_READ_CELLS = 3000;
 const MAX_FILL_ROWS = 100000;
@@ -75,7 +75,18 @@ const cellAddr = (row0, col0) => `${colLetter(col0)}${row0 + 1}`;
 
 const ERROR_RX = /^#(REF!|NAME\?|VALUE!|DIV\/0!|N\/A|NUM!|NULL!|SPILL!|CALC!)/;
 
-// Cells whose earlier content (value or formula) was replaced by something different.
+/** Today as YYYY-MM-DD in local time (toISOString() is UTC and can be a day ahead in the evening). */
+export function localDate(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Cells whose earlier content (value or formula) was replaced by something different. `after` should be
+// what Excel stored (it normalizes formulas, e.g. =sum(b2) → =SUM(B2)); formulas are also compared
+// ignoring case and spaces, and values as text (120 = "120", true = "TRUE").
+const sameContent = (a, b) => {
+  const k = (v) => { const s = String(v ?? ""); return s.startsWith("=") ? s.replace(/\s+/g, "").toUpperCase() : typeof v === "boolean" ? s.toUpperCase() : s; };
+  return k(a) === k(b);
+};
 export function replacedCells(before, after, rowIndex, columnIndex, limit = 12) {
   const cells = [];
   let count = 0;
@@ -83,7 +94,7 @@ export function replacedCells(before, after, rowIndex, columnIndex, limit = 12) 
     for (let c = 0; c < after[r].length; c++) {
       const was = before?.[r]?.[c];
       if (was === "" || was == null) continue;
-      if (String(was) === String(after[r][c] ?? "")) continue;
+      if (sameContent(was, after[r][c])) continue;
       count++;
       if (cells.length < limit) cells.push({ cell: `${colLetter(columnIndex + c)}${rowIndex + r + 1}`, was });
     }
@@ -282,7 +293,7 @@ const tools = {
         ctx?.undo?.push({ sheet: ws.name, address: target.address.split("!").pop(), formulas: previous });
 
         target.formulas = data;
-        target.load("address,values,rowIndex,columnIndex");
+        target.load("address,values,formulas,rowIndex,columnIndex");
         await context.sync();
         const out = { written: target.address, rows: data.length, columns: data[0].length };
         const preview = target.values.slice(0, 40).map((r) => r.slice(0, 20));
@@ -291,7 +302,7 @@ const tools = {
         if (errs.length) out.errors = errs;
         const stacked = labelAboveTotal(data, target.rowIndex, target.columnIndex);
         if (stacked) out.layout_warning = stacked;
-        const replaced = replacedCells(previous, data, target.rowIndex, target.columnIndex);
+        const replaced = replacedCells(previous, target.formulas, target.rowIndex, target.columnIndex);
         if (replaced.count) {
           out.replaced_cells = replaced;
           out.warning = `This replaced ${replaced.count} cell${replaced.count > 1 ? "s" : ""} that already had content (listed in replaced_cells with what was there). If you meant to add something new, you wrote over existing data: write it back, or Undo, and put the new cells in empty space (e.g. the first empty row below the data). If you meant to change them, carry on.`;
@@ -616,7 +627,7 @@ const tools = {
     risk: "write",
     schema: {
       description:
-        "Reconcile or compare two lists by a key column, e.g. ledger vs bank statement, invoices vs payments, this month's list vs last month's. Does all the matching in one step and writes a discrepancy report to a new sheet: keys missing from either side, values that differ (both values plus the difference), and duplicate keys. The report's values are live XLOOKUP formulas into the source sheets. Use this for any list matching or reconciliation instead of comparing rows by reading them or building COUNTIF/XLOOKUP helper columns yourself. Both ranges need a header row. Afterwards, report the counts it returns.",
+        "Reconcile or compare two lists by a key column, e.g. ledger vs bank statement, invoices vs payments, this month's list vs last month's. Does all the matching in one step and writes a discrepancy report to a new sheet: keys missing from either side, values that differ (both values plus the difference), and duplicate keys. The report's values are live links to the matched cells in the source sheets. Use this for any list matching or reconciliation instead of comparing rows by reading them or building COUNTIF/XLOOKUP helper columns yourself. Both ranges need a header row. Afterwards, report the counts it returns.",
       parameters: {
         type: "object",
         properties: {
@@ -702,24 +713,26 @@ const tools = {
         }
         const out = context.workbook.worksheets.add(outName);
 
-        // Live lookups into the source lists: ='Bank'!$C$2:$C$62 style absolute ranges.
-        const ref = (list, col) => {
-          const q = `'${list.sheet.replace(/'/g, "''")}'!`;
-          const c = colLetter(list.columnIndex + col);
-          return `${q}$${c}$${list.rowIndex + 2}:$${c}$${list.rowIndex + list.rowCount}`;
+        // Live links to the exact cells the matching used (='Bank'!$C$13), so the report can't disagree
+        // with it: an Excel lookup would match keys differently (no trimming, 123 ≠ "123").
+        const cellRef = (list, i, col) => `'${list.sheet.replace(/'/g, "''")}'!$${colLetter(list.columnIndex + col)}$${list.rowIndex + 2 + i}`;
+        const link = (list, i, col) => {
+          if (i == null) return "";
+          const c = cellRef(list, i, col);
+          return `=IF(${c}="","",${c})`;
         };
         const fieldOf = (name) => fields.find((f) => f.name === name);
-        const issues = res.issues.slice(0, 5000);
+        const MAX_ROWS = 5000;
+        const issues = res.issues.slice(0, MAX_ROWS);
         const rows = [[String(lh[lk]).trim() || "Key", "Issue", "Field", `${lName} value`, `${rName} value`, `Difference (${rName} − ${lName})`]];
         issues.forEach((it, i) => {
           const r = i + 2, f = fieldOf(it.field);
-          const look = (list, kc, vc) => `=XLOOKUP($A${r},${ref(list, kc)},${ref(list, vc)},"")`;
           rows.push([
-            it.raw,
+            asText(it.raw),
             issueText(it, lName, rName),
             it.field || "",
-            f ? look(left, lk, f.l) : "",
-            f ? look(right, rk, f.r) : "",
+            f ? link(left, it.li, f.l) : "",
+            f ? link(right, it.ri, f.r) : "",
             f ? `=IF(AND(ISNUMBER(D${r}),ISNUMBER(E${r})),E${r}-D${r},"")` : "",
           ]);
         });
@@ -732,10 +745,9 @@ const tools = {
           [`duplicates in ${rName}`]: res.issues.filter((x) => x.type === "duplicate_right").length,
         };
         rows.push(["", "", "", "", "", ""]);
-        rows.push(["Discrepancies", res.issues.length, "", "", "", ""]);
+        rows.push(["Discrepancies", res.issues.length, issues.length < res.issues.length ? `Only the first ${MAX_ROWS} are listed above.` : "", "", "", ""]);
         rows.push(["Compared", `${res.left_keys} keys in ${lName}, ${res.right_keys} in ${rName}, ${res.matched_keys} on both`, "", "", "", ""]);
-        const now = new Date(); // local date: toISOString() is UTC and can be a day ahead in the evening
-        rows.push(["Checked", `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`, "", "", "", ""]);
+        rows.push(["Checked", localDate(), "", "", "", ""]);
 
         const target = out.getRange("A1").getResizedRange(rows.length - 1, 5);
         target.load("address,formulas");
@@ -759,7 +771,7 @@ const tools = {
           compared: { [lName]: res.left_keys, [rName]: res.right_keys, on_both: res.matched_keys, fields: fields.map((f) => f.name) },
           items: res.issues.slice(0, 40).map((x) => [x.raw, issueText(x, lName, rName), x.left, x.right]),
           ...([left.extended, right.extended].some(Boolean) ? { ranges_extended: [left.extended, right.extended].filter(Boolean) } : {}),
-          ...(res.issues.length > 40 ? { note: `Showing the first 40 of ${res.issues.length}; all are on ${outName}.` } : {}),
+          ...(res.issues.length > 40 ? { note: `Showing the first 40 of ${res.issues.length}; ${issues.length < res.issues.length ? `the first ${MAX_ROWS} are` : "all are"} on ${outName}.` } : {}),
         };
       });
     },

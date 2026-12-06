@@ -26,6 +26,11 @@ ok(!same.warning, "rewriting identical content doesn't warn", JSON.stringify(sam
 const sameF = await runTool("write_range", { sheet: "Sales", address: "B6", values: [["=SUM(B2:B4)"]] }, { undo: [] });
 ok(!sameF.warning, "rewriting the same formula doesn't warn", JSON.stringify(sameF));
 
+// Same formula in another case or spacing, and a boolean rewritten as text, aren't "replaced".
+const caseRes = await runTool("write_range", { sheet: "Sales", address: "B6", values: [["=sum( b2:b4 )"]] }, { undo: [] });
+ok(!caseRes.warning, "the same formula in lower case or with spaces doesn't warn", JSON.stringify(caseRes.replaced_cells));
+ok(replacedCells([[true]], [["TRUE"]], 0, 0).count === 0, "TRUE written over the boolean true doesn't count");
+
 // Deliberate edits still go through; the warning is information, not a block.
 const edit = await runTool("write_range", { sheet: "Sales", address: "B3", values: [[99]] }, { undo: [] });
 ok(api.value("Sales!B3") === 99 && edit.replaced_cells?.count === 1, "a deliberate change is written and reported");

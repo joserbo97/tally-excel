@@ -100,6 +100,26 @@ ok(r.answer === "Recovered." && /couldn't be read/.test(requests[1].messages.at(
   ok(/XML syntax error/.test(err?.message || ""), "gives up after 2 retries and reports the error");
 }
 
+// 8b. A stream cut mid-line (a network or server failure) is not mistaken for a bad tool call.
+{
+  const saved = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{"message":{"role":"assistant","content":"par', { status: 200 });
+  let err = null;
+  requests.length = 0;
+  try { await runTurn({ history: [{ role: "user", content: "t" }], settings: { model: "m", think: "low", numCtx: 1024, temperature: 0, maxSteps: 5, approval: "none", web: false }, signal: new AbortController().signal, ui: ui([]), undo: [] }); } catch (e) { err = e; }
+  globalThis.fetch = saved;
+  ok(err && !err.fromOllama, "a truncated stream is reported, not retried as a tool-call error");
+}
+
+// 8c. The retried step's partial output is removed from the panel.
+{
+  let discarded = 0;
+  const dUi = { step: () => ({ ...ui([]).step(), discard: () => discarded++ }), stats: noop };
+  script = [{ ollamaError: PARSE }, { content: "ok" }];
+  await runTurn({ history: [{ role: "user", content: "t" }], settings: { model: "m", think: "low", numCtx: 1024, temperature: 0, maxSteps: 5, approval: "none", web: false }, signal: new AbortController().signal, ui: dUi, undo: [] });
+  ok(discarded === 1, "the failed step is discarded from the panel");
+}
+
 // 9. Other Ollama errors still stop the turn.
 {
   let err = null;

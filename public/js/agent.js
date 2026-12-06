@@ -1,13 +1,12 @@
 // Agent loop: stream a chat turn from Ollama, execute any tool calls against
 // Excel, feed results back, repeat until the model answers without tools.
-import { getToolDefinitions, toolRisk, runTool, serializeResult, isWebTool } from "./tools.js";
+import { getToolDefinitions, toolRisk, runTool, serializeResult, isWebTool, localDate } from "./tools.js";
 import { forModel } from "./chats.js";
 
 const API = globalThis.OLLAMA_API_BASE || "/ollama/api";
 
 export function systemPrompt() {
-  const d = new Date(); // local date; toISOString() is UTC and can be a day ahead in the evening
-  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = localDate();
   return `You are an expert Excel analyst and builder working inside Microsoft Excel as a side-panel agent. You run fully locally. Today is ${today}.
 
 You act on the user's open workbook through tools. Work like a careful senior analyst:
@@ -62,7 +61,7 @@ async function streamChat(body, { signal, onThinking, onContent }) {
     body: JSON.stringify({ ...body, stream: true }),
     signal,
   });
-  if (!res.ok || !res.body) throw new Error(`Ollama error ${res.status}: ${await res.text()}`);
+  if (!res.ok || !res.body) throw ollamaError(`Ollama error ${res.status}: ${await res.text()}`);
 
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -73,7 +72,7 @@ async function streamChat(body, { signal, onThinking, onContent }) {
   const handle = (line) => {
     if (!line.trim()) return;
     const chunk = JSON.parse(line);
-    if (chunk.error) throw new Error(chunk.error);
+    if (chunk.error) throw ollamaError(chunk.error);
     const m = chunk.message || {};
     if (m.thinking) {
       msg.thinking += m.thinking;
@@ -130,9 +129,11 @@ function toOllamaMessage(m) {
   return msg;
 }
 
+// Only errors Ollama itself reports (an error chunk or an error response), not a stream cut mid-line.
 export function isToolParseError(e) {
-  return /XML syntax error|error parsing tool call|failed to parse|unexpected end of JSON|invalid character/i.test(String(e?.message || ""));
+  return !!e?.fromOllama && /XML syntax error|error parsing tool call|failed to parse|invalid character/i.test(String(e.message || ""));
 }
+const ollamaError = (message) => Object.assign(new Error(message), { fromOllama: true });
 
 function parseArgs(a) {
   if (typeof a !== "string") return a || {};
@@ -184,12 +185,12 @@ export async function runTurn({ history, settings, signal, ui, undo }) {
       if (e.name === "AbortError" || !isToolParseError(e) || parseRetries >= 2) throw e;
       parseRetries++;
       stepUi.empty?.({ doneReason: "unreadable tool call", thinkingTail: String(e.message).slice(0, 300) });
+      stepUi.discard?.(); // its partial text never reaches the history, so don't leave it on screen
       history.push({
         role: "user",
         _nudge: true,
         content: "(Your last tool call couldn't be read: its format was broken. Make the call again with valid arguments.)",
       });
-      stepUi.done();
       continue;
     }
     if (stats) {

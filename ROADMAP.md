@@ -12,7 +12,7 @@ Where Tally stands (2026-11-21) and what would make it better, most important fi
 
 ## 1. Reconciliation (done)
 
-Prompt rules and a thinking cap didn't help, because the model still compared rows in its head or built dozens of helper formulas one call at a time. Tally now has a `compare_lists` tool that does the matching in code in one step. It writes a report sheet listing missing keys, value differences and duplicates, with live XLOOKUP amounts, so the model only has to choose the two lists and explain the result.
+Prompt rules and a thinking cap didn't help, because the model still compared rows in its head or built dozens of helper formulas one call at a time. Tally now has a `compare_lists` tool that does the matching in code in one step. It writes a report sheet listing missing keys, value differences and duplicates, with live links to the matched amounts, so the model only has to choose the two lists and explain the result.
 
 - Tests: `scripts/test-compare.mjs`, plus a reference solution in `npm run bench:selftest`.
 - Benchmark (2026-11-22): **3 of 3 in 18–63 s**, down from 1 of 5 clean runs that took up to 12 minutes. In an earlier round, 2 of 3 runs guessed the bank range was as long as the ledger's (`Bank!A1:C61`) and missed its last row, so the tool now extends a range when the list continues below it, and says so.

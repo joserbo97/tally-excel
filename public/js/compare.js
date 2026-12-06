@@ -2,6 +2,11 @@
 // Pure functions (no Excel), shared by the tool and its tests.
 
 const norm = (v) => String(v ?? "").trim();
+// Keys match like Excel's own lookups (case-insensitive), after trimming spaces; 123 and "123" match.
+const keyOf = (v) => norm(v).toLowerCase();
+
+/** Text that Excel would read as a formula (= + - @) gets a leading apostrophe, so it stays text. */
+export const asText = (v) => (typeof v === "string" && /^[=+\-@]/.test(v) ? "'" + v : v);
 
 /** Finds a column by header name (case-insensitive) or by column letter. Returns a 0-based index into `headers`, or -1. */
 export function findColumn(headers, want, firstColumnIndex = 0) {
@@ -27,7 +32,7 @@ function same(a, b, tolerance) {
 function index(rows, k) {
   const map = new Map();
   rows.forEach((row, i) => {
-    const key = norm(row[k]);
+    const key = keyOf(row[k]);
     if (!key) return;
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(i);
@@ -40,25 +45,26 @@ function index(rows, k) {
  *   lk / rk        key column index on each side
  *   fields         [{ name, l, r }] columns to compare (indexes on each side)
  * Returns issues in a stable order: missing from right, missing from left, mismatches, duplicates.
- * Each issue: { key, raw (the key as stored in the sheet), type, field?, left?, right?, count? }; left/right hold the first matching row's value.
+ * Each issue: { key, raw (the key as stored in the sheet), type, field?, left?, right?, count?, li?, ri? }; left/right hold the
+ * first matching row's value, li/ri that row's index in leftRows/rightRows (absent on the side that lacks the key).
  */
 export function compareRows(leftRows, rightRows, { lk, rk, fields = [], tolerance = 0.005 }) {
   const L = index(leftRows, lk), R = index(rightRows, rk);
   const first = fields[0];
-  const val = (rows, i, c) => (c == null || c < 0 ? "" : rows[i][c]);
+  const val = (rows, i, c) => (i == null || c == null || c < 0 ? "" : rows[i][c]);
   const rawL = (li) => leftRows[li[0]][lk], rawR = (ri) => rightRows[ri[0]][rk];
   const missingRight = [], missingLeft = [], mismatches = [], duplicates = [];
   for (const [key, li] of L) {
-    if (!R.has(key)) { missingRight.push({ key, raw: rawL(li), type: "missing_right", field: first?.name, left: val(leftRows, li[0], first?.l), right: "" }); continue; }
+    if (!R.has(key)) { missingRight.push({ key, raw: rawL(li), type: "missing_right", field: first?.name, left: val(leftRows, li[0], first?.l), right: "", li: li[0] }); continue; }
     const ri = R.get(key);
     for (const f of fields) {
       const a = val(leftRows, li[0], f.l), b = val(rightRows, ri[0], f.r);
-      if (!same(a, b, tolerance)) mismatches.push({ key, raw: rawL(li), type: "mismatch", field: f.name, left: a, right: b });
+      if (!same(a, b, tolerance)) mismatches.push({ key, raw: rawL(li), type: "mismatch", field: f.name, left: a, right: b, li: li[0], ri: ri[0] });
     }
   }
-  for (const [key, ri] of R) if (!L.has(key)) missingLeft.push({ key, raw: rawR(ri), type: "missing_left", field: first?.name, left: "", right: val(rightRows, ri[0], first?.r) });
-  for (const [key, li] of L) if (li.length > 1) duplicates.push({ key, raw: rawL(li), type: "duplicate_left", count: li.length, field: first?.name, left: val(leftRows, li[0], first?.l), right: "" });
-  for (const [key, ri] of R) if (ri.length > 1) duplicates.push({ key, raw: rawR(ri), type: "duplicate_right", count: ri.length, field: first?.name, left: "", right: val(rightRows, ri[0], first?.r) });
+  for (const [key, ri] of R) if (!L.has(key)) missingLeft.push({ key, raw: rawR(ri), type: "missing_left", field: first?.name, left: "", right: val(rightRows, ri[0], first?.r), ri: ri[0] });
+  for (const [key, li] of L) if (li.length > 1) duplicates.push({ key, raw: rawL(li), type: "duplicate_left", count: li.length, field: first?.name, left: val(leftRows, li[0], first?.l), right: val(rightRows, R.get(key)?.[0], first?.r), li: li[0], ri: R.get(key)?.[0] });
+  for (const [key, ri] of R) if (ri.length > 1) duplicates.push({ key, raw: rawR(ri), type: "duplicate_right", count: ri.length, field: first?.name, left: val(leftRows, L.get(key)?.[0], first?.l), right: val(rightRows, ri[0], first?.r), li: L.get(key)?.[0], ri: ri[0] });
   return {
     issues: [...missingRight, ...missingLeft, ...mismatches, ...duplicates],
     left_keys: L.size,

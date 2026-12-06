@@ -396,6 +396,10 @@ function assistantBlock() {
           if (think && think.querySelector("summary").className) { think.querySelector("summary").className = ""; think.querySelector("summary").textContent = "Thought process"; }
           if (content && !content.textContent.trim()) content.remove();
         },
+        // The step failed and will be retried (e.g. an unreadable tool call): drop what it showed.
+        discard() {
+          stepEl.remove();
+        },
       };
     },
   };

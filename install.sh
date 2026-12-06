@@ -87,16 +87,21 @@ command -v brew >/dev/null 2>&1 && ok "Homebrew is installed" || fail "Homebrew 
 
 if [ "$CHECK_ONLY" = 1 ]; then
   step "What the install would do"
-  todo() { if eval "$2" >/dev/null 2>&1; then ok "$1: already done"; else warn "$1: will be set up"; fi; }
-  todo "Git" "command -v git"
-  todo "Node.js 18 or later" "[ \"\$(node -p 'process.versions.node.split(\".\")[0]')\" -ge 18 ]"
-  todo "PDF reader (poppler)" "command -v pdftotext"
-  todo "Ollama" "command -v ollama || [ -d /Applications/Ollama.app ]"
-  todo "Model $MODEL (about 17 GB)" "curl -fsS --max-time 2 http://127.0.0.1:11434/api/tags | grep -q '\"$MODEL[:\"]'"
-  todo "Tally files in $DIR" "[ -f '$DIR/manifest.xml' ]"
-  todo "Certificate for https://localhost (asks for your password)" "[ -f \"\$HOME/.office-addin-dev-certs/ca.crt\" ] && security verify-cert -c \"\$HOME/.office-addin-dev-certs/localhost.crt\""
-  todo "Tally registered with Excel" "[ -f \"\$HOME/Library/Containers/com.microsoft.Excel/Data/Documents/wef/tally.xml\" ]"
-  todo "Background server" "curl -fsk --max-time 2 https://localhost:3443/taskpane.html"
+  # Each check is a command run with its arguments (no eval), so paths with quotes or spaces are safe.
+  todo() { label=$1; shift; if "$@" >/dev/null 2>&1; then ok "$label: already done"; else warn "$label: will be set up"; fi; }
+  node_ok()   { [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 18 ]; }
+  ollama_ok() { command -v ollama || [ -d /Applications/Ollama.app ]; }
+  model_ok()  { curl -fsS --max-time 2 http://127.0.0.1:11434/api/tags | grep -qF "\"$MODEL:" || curl -fsS --max-time 2 http://127.0.0.1:11434/api/tags | grep -qF "\"$MODEL\""; }
+  cert_ok()   { [ -f "$HOME/.office-addin-dev-certs/ca.crt" ] && security verify-cert -c "$HOME/.office-addin-dev-certs/localhost.crt"; }
+  todo "Git" command -v git
+  todo "Node.js 18 or later" node_ok
+  todo "PDF reader (poppler)" command -v pdftotext
+  todo "Ollama" ollama_ok
+  todo "Model $MODEL (about 17 GB)" model_ok
+  todo "Tally files in $DIR" test -f "$DIR/manifest.xml"
+  todo "Certificate for https://localhost (asks for your password)" cert_ok
+  todo "Tally registered with Excel" test -f "$HOME/Library/Containers/com.microsoft.Excel/Data/Documents/wef/tally.xml"
+  todo "Background server" curl -fsk --max-time 2 https://localhost:3443/taskpane.html
   step "Check finished: this Mac can run Tally. Nothing was changed."
   exit 0
 fi
