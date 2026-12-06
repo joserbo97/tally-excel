@@ -84,7 +84,7 @@ export const TASKS = [
       check("finds D4 (#DIV/0!)", mentions(answer, /\bD4\b/), answer.slice(0, 300)),
       check("explains division by zero revenue", mentions(answer, /zero|divid|\b0\b revenue|revenue (is|of) 0/i)),
       check("finds E6 (#N/A)", mentions(answer, /\bE6\b/)),
-      check("explains Chai missing from Prices", mentions(answer, /chai/i) && mentions(answer, /not (found|in|listed)|missing|doesn.t exist|no (match|entry)/i)),
+      check("explains Chai missing from Prices", mentions(answer, /chai/i) && mentions(answer, /not (found|in|listed)|missing|doesn.t exist|no (match|entry|row|record)/i)),
       unchanged(api, before),
     ],
   },

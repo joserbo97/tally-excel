@@ -1,52 +1,60 @@
-# Benchmark (core): qwen3.8:latest (think=low)
+# Benchmark (all): qwen3.8:latest (think=low)
 
-2026-11-22 02:44 · 27 task runs · avg 51s per task · median 5.3s to first action
+2026-12-06 14:03 · 34 task runs · avg 61s per task · median 3.8s to first action
 
-**Pass rate: 96%** (all checks passed) · average check score 98%
+**Pass rate: 97%** (all checks passed) · average check score 99%
 
 | Category | Passed |
 |---|---|
-| analysis | 4/4 |
+| analysis | 3/4 |
 | formulas | 5/5 |
 | fix | 3/3 |
-| cleanup | 4/5 |
+| cleanup | 5/5 |
 | modeling | 3/3 |
 | visual | 2/2 |
 | files | 4/4 |
 | multi-sheet | 1/1 |
+| hard | 7/7 |
 
 | Difficulty | Passed |
 |---|---|
 | ★ | 9/9 |
 | ★★ | 15/16 |
-| ★★★ | 2/2 |
+| ★★★ | 9/9 |
 
 | Task | Result | Score | Time | First action | Steps | Failed checks |
 |---|---|---|---|---|---|---|
-| analysis-top-region | ✅ pass | 100% | 40s | 22.1s | 2 | — |
-| analysis-category-average | ✅ pass | 100% | 21s | 3.2s | 2 | — |
-| analysis-find-errors | ✅ pass | 100% | 25s | 3.4s | 3 | — |
-| analysis-fastest-growth | ✅ pass | 100% | 43s | 8.7s | 2 | — |
-| formulas-totals | ✅ pass | 100% | 105s | 7.9s | 5 | — |
-| formulas-growth-percent | ✅ pass | 100% | 35s | 8s | 4 | — |
-| formulas-lookup | ✅ pass | 100% | 102s | 8.2s | 9 | — |
-| formulas-sumifs-summary | ✅ pass | 100% | 48s | 3.5s | 8 | — |
-| formulas-commission-tiers | ✅ pass | 100% | 63s | 4.1s | 3 | — |
-| fix-div0 | ✅ pass | 100% | 20s | 3.4s | 3 | — |
-| fix-sum-range | ✅ pass | 100% | 24s | 4.3s | 3 | — |
-| fix-hardcoded-totals | ✅ pass | 100% | 29s | 3.6s | 3 | — |
-| clean-split-names | ✅ pass | 100% | 64s | 4.2s | 5 | — |
-| clean-text-numbers | ❌ fail | 50% | 35s | 4.5s | 4 | total = 3,697.50; total is a formula |
-| clean-dedupe | ✅ pass | 100% | 169s | 3.9s | 8 | — |
-| clean-sort | ✅ pass | 100% | 19s | 4.6s | 4 | — |
-| clean-standardize | ✅ pass | 100% | 23s | 5.3s | 3 | — |
-| model-loan | ✅ pass | 100% | 49s | 15.9s | 3 | — |
-| model-projection | ✅ pass | 100% | 77s | 44s | 3 | — |
-| model-breakeven | ✅ pass | 100% | 47s | 10.8s | 3 | — |
-| visual-table-chart | ✅ pass | 100% | 32s | 4.7s | 5 | — |
-| visual-format | ✅ pass | 100% | 28s | 4.1s | 3 | — |
-| file-csv-import | ✅ pass | 100% | 49s | 14.5s | 6 | — |
-| file-pdf-invoice | ✅ pass | 100% | 48s | 11.4s | 4 | — |
-| file-pptx-chart | ✅ pass | 100% | 58s | 13.7s | 4 | — |
-| file-word-table | ✅ pass | 100% | 38s | 9.6s | 4 | — |
-| multisheet-quarter | ✅ pass | 100% | 92s | 6.5s | 5 | — |
+| analysis-top-region | ✅ pass | 100% | 40s | 22.9s | 2 | — |
+| analysis-category-average | ✅ pass | 100% | 25s | 3.4s | 3 | — |
+| analysis-find-errors | ❌ fail | 80% | 14s | 4.2s | 2 | explains Chai missing from Prices |
+| analysis-fastest-growth | ✅ pass | 100% | 16s | 3.3s | 2 | — |
+| formulas-totals | ✅ pass | 100% | 45s | 2.9s | 6 | — |
+| formulas-growth-percent | ✅ pass | 100% | 17s | 2.7s | 4 | — |
+| formulas-lookup | ✅ pass | 100% | 29s | 2.5s | 5 | — |
+| formulas-sumifs-summary | ✅ pass | 100% | 35s | 3s | 6 | — |
+| formulas-commission-tiers | ✅ pass | 100% | 25s | 3.7s | 4 | — |
+| fix-div0 | ✅ pass | 100% | 22s | 3.2s | 3 | — |
+| fix-sum-range | ✅ pass | 100% | 15s | 2.9s | 3 | — |
+| fix-hardcoded-totals | ✅ pass | 100% | 20s | 2.9s | 3 | — |
+| clean-split-names | ✅ pass | 100% | 36s | 3s | 5 | — |
+| clean-text-numbers | ✅ pass | 100% | 62s | 3.4s | 7 | — |
+| clean-dedupe | ✅ pass | 100% | 67s | 3.2s | 3 | — |
+| clean-sort | ✅ pass | 100% | 14s | 3.4s | 4 | — |
+| clean-standardize | ✅ pass | 100% | 22s | 3.5s | 3 | — |
+| model-loan | ✅ pass | 100% | 38s | 13.4s | 3 | — |
+| model-projection | ✅ pass | 100% | 68s | 29.4s | 3 | — |
+| model-breakeven | ✅ pass | 100% | 40s | 16.3s | 3 | — |
+| visual-table-chart | ✅ pass | 100% | 233s | 4.4s | 14 | — |
+| visual-format | ✅ pass | 100% | 24s | 3.8s | 3 | — |
+| file-csv-import | ✅ pass | 100% | 42s | 13.2s | 4 | — |
+| file-pdf-invoice | ✅ pass | 100% | 36s | 6.7s | 4 | — |
+| file-pptx-chart | ✅ pass | 100% | 44s | 11.7s | 4 | — |
+| file-word-table | ✅ pass | 100% | 51s | 8.8s | 4 | — |
+| multisheet-quarter | ✅ pass | 100% | 52s | 5.9s | 5 | — |
+| hard-amortization-schedule | ✅ pass | 100% | 282s | 49.3s | 15 | — |
+| hard-month-category-grid | ✅ pass | 100% | 179s | 4.1s | 7 | — |
+| hard-reconciliation | ✅ pass | 100% | 40s | 11.2s | 4 | — |
+| hard-npv-irr | ✅ pass | 100% | 81s | 3.8s | 4 | — |
+| hard-scenario-switch | ✅ pass | 100% | 105s | 51.5s | 3 | — |
+| hard-large-data-question | ✅ pass | 100% | 143s | 3.4s | 7 | — |
+| hard-messy-bolivian-data | ✅ pass | 100% | 103s | 3.9s | 4 | — |

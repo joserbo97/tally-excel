@@ -43,7 +43,8 @@ ok(JSON.stringify(col("A")) === '["T3","T9","T2","T4"]', "report lists the refs"
 ok(JSON.stringify(col("B")) === '["Missing from Bank","Missing from Ledger","Amount differs","Duplicate in Bank (2×)"]', "plain-language issues", JSON.stringify(col("B")));
 ok(api.value(`'${S}'!D4`) === 200 && api.value(`'${S}'!E4`) === 250 && api.value(`'${S}'!F4`) === 50, "mismatch row shows both amounts and the difference", JSON.stringify(api.values(`'${S}'!D4:F4`)));
 ok(api.value(`'${S}'!D2`) === 300 && api.value(`'${S}'!E2`) === "", "missing row shows the amount from the side that has it");
-ok(/^=IF\('Bank'!\$C\$3=""/.test(String(api.raw(`'${S}'!E4`)?.f || "")), "amounts are live links to the matched cell (Bank!C3)", JSON.stringify(api.raw(`'${S}'!E4`)));
+const fE4 = String(api.raw(`'${S}'!E4`)?.f || "");
+ok(fE4.includes(`IF('Bank'!$C$3="","",'Bank'!$C$3)`) && fE4.includes(`'Bank'!$A$3<>"T2"`), "amounts are live links to the matched cell (Bank!C3), checked against its key (Bank!A3)", fE4);
 
 // Live: fix the bank amount, the difference follows
 await runTool("write_range", { sheet: "Bank", address: "C3", values: [[200]] }, { undo: [] });
@@ -79,6 +80,43 @@ ok(r3.items?.some((x) => x[0] === "T9") && /A1:C6/.test(String(r3.ranges_extende
   const r5 = await runTool("compare_lists", { left: "A!A:B", right: "B!A:B" }, { undo: [] });
   const keys = [2, 3].map((n) => a3.raw(`'${r5.report_sheet}'!A${n}`));
   ok(keys.some((k) => k?.v === "=X-1" && !k?.f), "a text key starting with = stays text in the report", JSON.stringify(keys));
+  globalThis.Excel = Excel;
+}
+
+// Sorting a source list after the report: a link whose row moved says so instead of showing another row's amount
+{
+  const { Excel: E4, api: a4 } = createWorkbook({
+    sheets: {
+      Books: [["Ref", "Amount"], ["A", 10], ["B", 20], ["C", 30]],
+      Bank: [["Ref", "Amount"], ["A", 10], ["B", 25], ["C", 35], ["D", 5]],
+    },
+  });
+  globalThis.Excel = E4;
+  const r6 = await runTool("compare_lists", { left: "Books!A:B", right: "Bank!A:B", key: "Ref" }, { undo: [] });
+  const rows = () => JSON.stringify(a4.values(`'${r6.report_sheet}'!A2:F4`));
+  ok(rows() === '[["D","Missing from Books","Amount","",5,""],["B","Amount differs","Amount",20,25,5],["C","Amount differs","Amount",30,35,5]]', "a fresh report shows every value and flags nothing", rows());
+  // Largest amount first: Bank becomes C, B, A, D. B and D stay in their rows; C moves from row 4 to row 2.
+  await runTool("sort_range", { sheet: "Bank", address: "A1:B5", keys: [{ column: 1, ascending: false }] }, { undo: [] });
+  ok(rows() === '[["D","Missing from Books","Amount","",5,""],["B","Amount differs","Amount",20,25,5],["C","Amount differs","Amount",30,"Row moved: re-run",""]]', "after sorting the bank list, only the row that moved is flagged", rows());
+  globalThis.Excel = Excel;
+}
+
+// Keys a formula can't hold exactly get a plain link; quotes are doubled; a key cell holding an error isn't flagged
+{
+  const long = "L".repeat(300);
+  const { Excel: E5, api: a5 } = createWorkbook({
+    sheets: {
+      Books: [["Ref", "Amount"], [long, 1], [12.5, 2], ['Say "hi"', 3], ["=NA()", 4]],
+      Bank: [["Ref", "Amount"], [long, 9], [12.5, 8], ['Say "hi"', 7], ["=NA()", 6]],
+    },
+  });
+  globalThis.Excel = E5;
+  const r7 = await runTool("compare_lists", { left: "Books!A:B", right: "Bank!A:B" }, { undo: [] });
+  const R = r7.report_sheet, f = (a) => String(a5.raw(`'${R}'!${a}`)?.f || "");
+  ok(f("D2") === `=IF('Books'!$B$2="","",'Books'!$B$2)` && a5.value(`'${R}'!D2`) === 1, "a key over 255 characters gets a plain link", f("D2"));
+  ok(f("D3") === `=IF('Books'!$B$3="","",'Books'!$B$3)` && a5.value(`'${R}'!D3`) === 2, "a decimal key gets a plain link", f("D3"));
+  ok(f("E4").includes(`'Bank'!$A$4<>"Say ""hi"""`), "quotes in a key are doubled in the formula", f("E4"));
+  ok(a5.value(`'${R}'!D5`) === 4 && a5.value(`'${R}'!E5`) === 6, "a key cell holding #N/A still shows its amounts", JSON.stringify(a5.values(`'${R}'!A5:F5`)));
   globalThis.Excel = Excel;
 }
 

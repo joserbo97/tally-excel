@@ -144,6 +144,7 @@ export function createWorkbook(spec = {}) {
   let version = 0;
   let hf = null, hfVersion = -1;
   let active = null;
+  let chartSeq = 0;
   let selection = { sheet: null, addr: "A1" };
   const log = [];
   const touched = () => version++;
@@ -157,7 +158,8 @@ export function createWorkbook(spec = {}) {
       const grid = [];
       for (const [k, cell] of s.cells) {
         const [r, c] = k.split(",").map(Number);
-        (grid[r] ||= [])[c] = cell.f !== undefined ? toEngineFormula(cell.f) : cell.v;
+        // A leading ' tells HyperFormula to keep text as text ("123" stays text; "=X-1" isn't a formula), as Excel does.
+        (grid[r] ||= [])[c] = cell.f !== undefined ? toEngineFormula(cell.f) : typeof cell.v === "string" && cell.v !== "" ? "'" + cell.v : cell.v;
       }
       data[s.name] = Array.from(grid, (row) => Array.from(row || [], (x) => (x === undefined ? null : x)));
     }
@@ -344,7 +346,18 @@ export function createWorkbook(spec = {}) {
     constructor(name) {
       Object.assign(this, { name, id: name, cells: new Map(), styles: new Map(), merges: [], tablesList: [], chartsList: [], frozen: { rows: 0, cols: 0 }, visibility: "Visible" });
       this.tables = { add: (addr, hasHeaders) => addTable(this, addr, hasHeaders), items: this.tablesList, load() {} };
-      this.charts = { add: (type, range, seriesBy) => addChart(this, type, range, seriesBy), items: this.chartsList, load() {} };
+      const ws = this;
+      const findChart = (key) => ws.chartsList.find((c) => c.name === key || c.id === key);
+      this.charts = {
+        add: (type, range, seriesBy) => addChart(this, type, range, seriesBy),
+        get items() { return ws.chartsList.slice(); }, // a loaded snapshot, as in Office.js
+        get count() { return ws.chartsList.length; },
+        load() {},
+        getItem(key) { const c = findChart(key); if (!c) throw new Error(`ItemNotFound: chart "${key}"`); return c; },
+        getItemOrNullObject: (key) => findChart(key) || { isNullObject: true, load() {} },
+        getItemAt(i) { const c = ws.chartsList[i]; if (!c) throw new Error(`ItemNotFound: chart ${i}`); return c; },
+        getCount: () => ({ value: ws.chartsList.length }),
+      };
       this.freezePanes = {
         freezeRows: (n = 1) => { this.frozen.rows = n; },
         freezeColumns: (n = 1) => { this.frozen.cols = n; },
@@ -436,7 +449,12 @@ export function createWorkbook(spec = {}) {
     return t;
   }
   function addChart(ws, type, range, seriesBy) {
-    const c = { name: `Chart ${ws.chartsList.length + 1}`, type, source: range.address, seriesBy, title: { text: "", visible: false }, position: null, load() {}, setPosition(start) { this.position = typeof start === "string" ? start : start.address; } };
+    const n = ++chartSeq;
+    const c = {
+      name: `Chart ${n}`, id: `{chart-${n}}`, type, source: range.address, seriesBy, title: { text: "", visible: false }, position: null, isNullObject: false,
+      load() {}, setPosition(start) { this.position = typeof start === "string" ? start : start.address; },
+      delete() { const i = ws.chartsList.indexOf(c); if (i >= 0) ws.chartsList.splice(i, 1); log.push(`delete chart ${c.name}`); },
+    };
     ws.chartsList.push(c);
     log.push(`chart ${type} ${range.address}`);
     return c;

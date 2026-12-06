@@ -186,7 +186,7 @@ For much more natural voices, download an *Enhanced* or *Premium* voice in Syste
 | `manage_sheet` | add / rename / copy / delete / activate sheets |
 | `insert_delete_cells` | insert/delete rows, columns or blocks |
 | `create_table`, `create_chart`, `sort_range` | Excel tables, charts, sorting |
-| `compare_lists` | reconcile two lists by a key (ledger vs bank, invoices vs payments): writes a report sheet of missing keys, value differences and duplicates, with live links to the matched amounts |
+| `compare_lists` | reconcile two lists by a key (ledger vs bank, invoices vs payments): writes a report sheet of missing keys, value differences and duplicates, with live links to the matched amounts (a value whose row is moved by a later sort says "Row moved: re-run") |
 | `find_cells`, `select_range` | search the workbook; navigate the user to a range |
 | `execute_office_js` | escape hatch: arbitrary Office.js (conditional formatting, validation, freeze panes…) |
 

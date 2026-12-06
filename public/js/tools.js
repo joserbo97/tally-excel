@@ -627,7 +627,7 @@ const tools = {
     risk: "write",
     schema: {
       description:
-        "Reconcile or compare two lists by a key column, e.g. ledger vs bank statement, invoices vs payments, this month's list vs last month's. Does all the matching in one step and writes a discrepancy report to a new sheet: keys missing from either side, values that differ (both values plus the difference), and duplicate keys. The report's values are live links to the matched cells in the source sheets. Use this for any list matching or reconciliation instead of comparing rows by reading them or building COUNTIF/XLOOKUP helper columns yourself. Both ranges need a header row. Afterwards, report the counts it returns.",
+        "Reconcile or compare two lists by a key column, e.g. ledger vs bank statement, invoices vs payments, this month's list vs last month's. Does all the matching in one step and writes a discrepancy report to a new sheet: keys missing from either side, values that differ (both values plus the difference), and duplicate keys. The report's values are live links to the matched cells in the source sheets; if a source list is sorted later, a value whose row moved shows 'Row moved: re-run'. Use this for any list matching or reconciliation instead of comparing rows by reading them or building COUNTIF/XLOOKUP helper columns yourself. Both ranges need a header row. Afterwards, report the counts it returns.",
       parameters: {
         type: "object",
         properties: {
@@ -715,11 +715,21 @@ const tools = {
 
         // Live links to the exact cells the matching used (='Bank'!$C$13), so the report can't disagree
         // with it: an Excel lookup would match keys differently (no trimming, 123 ≠ "123").
+        // Sorting a list moves its values but not these links, so each link first checks that its row still
+        // holds the key it matched (written into the formula as that row's own value), and says so if not.
         const cellRef = (list, i, col) => `'${list.sheet.replace(/'/g, "''")}'!$${colLetter(list.columnIndex + col)}$${list.rowIndex + 2 + i}`;
-        const link = (list, i, col) => {
+        const keyLiteral = (v) => {
+          // Excel reads 15 digits of a number in a formula and at most 255 characters of text; other keys get no check.
+          if (typeof v === "number") return Number.isInteger(v) && Math.abs(v) < 1e15 ? String(v) : null;
+          const text = typeof v === "string" && !/[\u0000-\u001f]/.test(v) ? v.replace(/"/g, '""') : null;
+          return text != null && text.length <= 255 ? `"${text}"` : null;
+        };
+        const link = (list, i, col, k) => {
           if (i == null) return "";
-          const c = cellRef(list, i, col);
-          return `=IF(${c}="","",${c})`;
+          const c = cellRef(list, i, col), key = keyLiteral(list.values[i + 1][k]);
+          const value = `IF(${c}="","",${c})`;
+          // IFERROR: a key cell that holds an Excel error (#N/A) isn't treated as moved.
+          return key == null ? `=${value}` : `=IF(IFERROR(${cellRef(list, i, k)}<>${key},FALSE),"Row moved: re-run",${value})`;
         };
         const fieldOf = (name) => fields.find((f) => f.name === name);
         const MAX_ROWS = 5000;
@@ -731,8 +741,8 @@ const tools = {
             asText(it.raw),
             issueText(it, lName, rName),
             it.field || "",
-            f ? link(left, it.li, f.l) : "",
-            f ? link(right, it.ri, f.r) : "",
+            f ? link(left, it.li, f.l, lk) : "",
+            f ? link(right, it.ri, f.r, rk) : "",
             f ? `=IF(AND(ISNUMBER(D${r}),ISNUMBER(E${r})),E${r}-D${r},"")` : "",
           ]);
         });
