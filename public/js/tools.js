@@ -6,6 +6,7 @@
 
 import { shiftFormulaRows, relativeRowRefs } from "./formulas.js";
 import { findColumn, compareRows, issueText, asText } from "./compare.js";
+import { cleanRows, keepText } from "./clean.js";
 
 const MAX_READ_CELLS = 3000;
 const MAX_FILL_ROWS = 100000;
@@ -875,6 +876,85 @@ const tools = {
     },
   },
 
+  clean_data: {
+    // Removing rows asks first (under the default "Ask before" setting); tidying cells doesn't.
+    risk: (a) => (a.remove_duplicates ? "destructive" : "write"),
+    schema: {
+      description:
+        "Clean a list in place, in one step, without retyping it: trims stray spaces, turns numbers stored as text ('1,234.50', '$1,200', '(500)') into real numbers, optionally fixes names typed in ALL CAPS or all lower case, and optionally removes duplicate rows. Returns what it changed. Use this for any 'clean up / tidy / dedupe / fix this export' request instead of rewriting rows with write_range. Dates and the layout are not changed.",
+      parameters: {
+        type: "object",
+        properties: {
+          address: { type: "string", description: "The list including its header row. Prefer whole columns, e.g. 'Customers!A:D'." },
+          sheet: { type: "string" },
+          remove_duplicates: { type: "boolean", description: "Remove rows that repeat an earlier row (ignoring case and stray spaces). The first copy is kept and the rows below move up. Default false." },
+          duplicate_key: { type: "array", items: { type: "string" }, description: "Headers (or column letters) that identify a row, e.g. ['Customer ID']. Default: the whole row must match." },
+          fix_case: { type: "array", items: { type: "string" }, description: "Headers (or column letters) of name-like columns where 'JOHN SMITH' and 'maria lopez' should become 'John Smith' and 'Maria Lopez'. Mixed-case text is left alone. Default: none." },
+          number_columns: { type: "array", items: { type: "string" }, description: "Headers (or column letters) whose text should become numbers. Default: every column that already holds some real numbers." },
+          has_headers: { type: "boolean", description: "Default true." },
+        },
+        required: ["address"],
+      },
+    },
+    async run(a, ctx) {
+      return Excel.run(async (context) => {
+        const { ws, range: requested } = getRange(context, a.sheet, a.address);
+        const used = ws.getUsedRangeOrNullObject(true);
+        ws.load("name");
+        used.load("address");
+        await context.sync();
+        const range = used.isNullObject ? null : requested.getIntersectionOrNullObject(used);
+        if (range) range.load("address,values,formulas,numberFormat,rowIndex,columnIndex,rowCount,columnCount");
+        await context.sync();
+        if (!range || range.isNullObject) return { error: `${a.address} is empty.` };
+        if (range.rowCount * range.columnCount > 200000) return { error: `${a.address} is too large to clean in one step (over 200,000 cells).` };
+        const hasHeaders = a.has_headers !== false;
+        const headers = range.values[0];
+        const cols = (list, what) => {
+          const out = [];
+          for (const name of Array.isArray(list) ? list : list ? [list] : []) {
+            const c = findColumn(hasHeaders ? headers : Array(range.columnCount).fill(""), name, range.columnIndex);
+            if (c < 0 || c >= range.columnCount) throw new Error(`${what} column "${name}" isn't in ${range.address}.${hasHeaders ? ` Headers: ${headers.join(", ")}` : ""}`);
+            out.push(c);
+          }
+          return out;
+        };
+        const numberCols = a.number_columns?.length ? new Set(cols(a.number_columns, "Number")) : null;
+        const res = cleanRows(range.values, range.formulas, { hasHeaders, caseCols: new Set(cols(a.fix_case, "Name")), numberCols, removeDuplicates: !!a.remove_duplicates, keyCols: cols(a.duplicate_key, "Key"), firstRow: range.rowIndex + 1 });
+        const cell = (r, c) => `${colLetter(range.columnIndex + c)}${range.rowIndex + r + 1}`;
+        const count = (kind) => res.changes.filter((ch) => ch.kind === kind).length;
+        const summary = { cleaned: range.address, spaces_trimmed: count("spaces"), names_recased: count("case"), text_to_numbers: count("number"), duplicate_rows_removed: res.removed.length };
+        if (!res.changes.length && !res.removed.length) return { ...summary, note: "Nothing needed cleaning." };
+
+        // The undo copy keeps text as text ("3,049.79" would come back as a number if written plainly).
+        const original = range.formulas.map((row, i) => row.map((f, j) => (typeof range.values[i][j] === "string" && !(typeof f === "string" && f.startsWith("=")) ? keepText(range.values[i][j]) : f)));
+        ctx?.undo?.push({ sheet: ws.name, address: range.address.split("!").pop(), formulas: original });
+        const kept = res.out.length, width = range.columnCount;
+        const target = ws.getRangeByIndexes(range.rowIndex, range.columnIndex, kept, width);
+        // A cell formatted as Text would keep a written number as text: give converted cells their column's number format.
+        for (const { row, col } of res.converted) {
+          const formats = range.numberFormat.map((r) => r[col]).filter((f, i) => typeof range.values[i][col] === "number");
+          const usual = formats.sort((x, y) => formats.filter((f) => f === y).length - formats.filter((f) => f === x).length)[0] || "General";
+          ws.getRangeByIndexes(range.rowIndex + row, range.columnIndex + col, 1, 1).numberFormat = [[usual === "@" ? "General" : usual]];
+        }
+        target.formulas = res.out;
+        if (kept < range.rowCount) ws.getRangeByIndexes(range.rowIndex + kept, range.columnIndex, range.rowCount - kept, width).clear("Contents");
+        target.load("address");
+        await context.sync();
+
+        const show = (v) => (typeof v === "string" ? JSON.stringify(v) : String(v));
+        summary.examples = res.changes.slice(0, 12).map((ch) => `${cell(ch.row, ch.col)}: ${show(ch.from)} → ${show(ch.to)}`);
+        if (res.changes.length > 12) summary.examples.push(`…and ${res.changes.length - 12} more`);
+        if (res.removed.length) {
+          summary.removed_rows = res.removed.slice(0, 20).map((r) => `row ${range.rowIndex + r + 1}: ${range.values[r].slice(0, 4).map((v) => String(v).trim()).join(", ")}`);
+          summary.data_now = target.address;
+          summary.note = `The list now ends at row ${range.rowIndex + kept}; the ${res.removed.length} row${res.removed.length > 1 ? "s" : ""} freed below it were cleared. Formulas elsewhere that pointed at specific rows of this list should be checked.`;
+        }
+        return summary;
+      });
+    },
+  },
+
   find_cells: {
     risk: "read",
     schema: {
@@ -1167,8 +1247,9 @@ export function isWebTool(name) {
   return Boolean(tools[name]?.web);
 }
 
-export function toolRisk(name) {
-  return tools[name]?.risk || "destructive";
+export function toolRisk(name, args) {
+  const risk = tools[name]?.risk;
+  return (typeof risk === "function" ? risk(args || {}) : risk) || "destructive";
 }
 
 export async function runTool(name, args, ctx) {

@@ -28,3 +28,19 @@ export function shiftFormulaRows(f, dRow) {
     )
     .join("");
 }
+
+// Renumber the rows of this sheet's cell references (relative or $-anchored) with `map(row) → row`, for when
+// rows of a list are removed and the rows below move up. References to other sheets are left alone.
+export function mapFormulaRows(f, map) {
+  if (typeof f !== "string") return f;
+  return f
+    .split(/("(?:[^"]|"")*")/)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part.replace(/(^|[^A-Za-z0-9_.$])(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![\d(A-Za-z_])/g, (m, pre, cAbs, col, rAbs, row) =>
+            pre === "!" ? m : `${pre}${cAbs}${col}${rAbs}${map(Number(row))}`
+          )
+    )
+    .join("");
+}

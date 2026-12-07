@@ -1,0 +1,1456 @@
+{
+ "settings": {
+  "model": "qwen3.8:latest",
+  "think": "low",
+  "numCtx": 32768,
+  "temperature": 0.6,
+  "maxSteps": 30,
+  "approval": "none",
+  "web": false,
+  "quickFirstStep": false
+ },
+ "started": "2026-12-07T15:55:36.532Z",
+ "repeat": 3,
+ "results": [
+  {
+   "id": "usability-clean-customers",
+   "category": "usability",
+   "level": 2,
+   "status": "pass",
+   "score": 1,
+   "checks": [
+    {
+     "name": "states the correct total (139917.57)",
+     "pass": true,
+     "detail": "Done. Here's what I fixed and the result:\n\n**Cleaned up** (in place on the *Customers* sheet):\n- **3 duplicate rows removed** (repeats of C106, C115, C122) — list went from 33 to 30 customers, now C101–C130 each appearing once\n- **5 balances** converted from text to real numbers (e.g. `\"3,049.79\"` →"
+    },
+    {
+     "name": "mentions removing duplicates",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "a cell holds the correct total",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "no #ERROR values in the workbook",
+     "pass": true,
+     "detail": ""
+    }
+   ],
+   "seconds": 106,
+   "first_action_s": 22.8,
+   "think_chars": 4121,
+   "steps": 6,
+   "tool_calls": 6,
+   "tool_errors": 0,
+   "tokens_out": 2209,
+   "error": null,
+   "unverifiable": [],
+   "answer": "Done. Here's what I fixed and the result:\n\n**Cleaned up** (in place on the *Customers* sheet):\n- **3 duplicate rows removed** (repeats of C106, C115, C122) — list went from 33 to 30 customers, now C101–C130 each appearing once\n- **5 balances** converted from text to real numbers (e.g. `\"3,049.79\"` → `3049.79`)\n- **2 names** fixed for case (`OMAR SILVA` → `Omar Silva`, `  wei novak` → `Wei Novak`)\n- **Stray spaces** trimmed (e.g. `John Haddad   ` → `John Haddad`, `Noah  Patel` → `Noah Patel`)\n\n**Total balance:** **$139,917.57** (formula `=SUM(D2:D31)` in `D32`, bold + currency-formatted)\n\nOne caveat worth flagging: the tool's removal log listed a couple of row IDs that didn't match the actual duplicate rows, so I re-read the sheet to confirm the real state — all 30 customers are intact and each ID is unique. If any other sheet references specific row numbers of this list, those links should be re-checked since 3 rows shifted.",
+   "calls": [
+    {
+     "name": "read_range",
+     "args": "{\"address\":\"Customers!A1:D34\"}"
+    },
+    {
+     "name": "clean_data",
+     "args": "{\"address\":\"A1:D34\",\"sheet\":\"Customers\",\"fix_case\":[\"Name\"],\"number_columns\":[\"Balance\"],\"remove_duplicates\":true,\"duplicate_key\":[\"Customer ID\"]}"
+    },
+    {
+     "name": "read_range",
+     "args": "{\"address\":\"Customers!A1:D31\"}"
+    },
+    {
+     "name": "write_range",
+     "args": "{\"address\":\"Customers!A32\",\"values\":[[\"Total\",null,null,\"=SUM(D2:D31)\"]]}"
+    },
+    {
+     "name": "format_range",
+     "args": "{\"address\":\"Customers!A32\",\"bold\":true}"
+    },
+    {
+     "name": "format_range",
+     "args": "{\"address\":\"Customers!D32\",\"bold\":true,\"number_format\":\"$#,##0.00\"}"
+    }
+   ],
+   "empty_turns": [],
+   "changes": {
+    "Customers": [
+     [
+      "D4",
+      null,
+      3049.79
+     ],
+     [
+      "B5",
+      null,
+      "Wei Novak"
+     ],
+     [
+      "D9",
+      null,
+      737.26
+     ],
+     [
+      "B10",
+      null,
+      "Omar Silva"
+     ],
+     [
+      "A13",
+      null,
+      "C112"
+     ],
+     [
+      "B13",
+      null,
+      "Hana Chen"
+     ],
+     [
+      "C13",
+      null,
+      "Toronto"
+     ],
+     [
+      "D13",
+      null,
+      2245.82
+     ],
+     [
+      "A14",
+      null,
+      "C113"
+     ],
+     [
+      "B14",
+      null,
+      "Carlos Baker"
+     ],
+     [
+      "C14",
+      null,
+      "Perth"
+     ],
+     [
+      "D14",
+      null,
+      8108.21
+     ],
+     [
+      "A15",
+      null,
+      "C114"
+     ],
+     [
+      "B15",
+      null,
+      "Emma Novak"
+     ],
+     [
+      "D15",
+      null,
+      1043.02
+     ],
+     [
+      "A16",
+      null,
+      "C115"
+     ],
+     [
+      "B16",
+      null,
+      "Ravi Khan"
+     ],
+     [
+      "C16",
+      null,
+      "Dublin"
+     ],
+     [
+      "D16",
+      null,
+      8738.65
+     ],
+     [
+      "A17",
+      null,
+      "C116"
+     ],
+     [
+      "B17",
+      null,
+      "Maria Patel"
+     ],
+     [
+      "C17",
+      null,
+      "Leeds"
+     ],
+     [
+      "D17",
+      null,
+      1134.29
+     ],
+     [
+      "A18",
+      null,
+      "C117"
+     ],
+     [
+      "B18",
+      null,
+      "John Haddad"
+     ],
+     [
+      "C18",
+      null,
+      "Toronto"
+     ],
+     [
+      "D18",
+      null,
+      5093.3
+     ],
+     [
+      "A19",
+      null,
+      "C118"
+     ],
+     [
+      "B19",
+      null,
+      "Aisha Smith"
+     ],
+     [
+      "C19",
+      null,
+      "Perth"
+     ],
+     [
+      "D19",
+      null,
+      4383.22
+     ],
+     [
+      "A20",
+      null,
+      "C119"
+     ],
+     [
+      "B20",
+      null,
+      "Wei Silva"
+     ],
+     [
+      "C20",
+      null,
+      "Dublin"
+     ],
+     [
+      "D20",
+      null,
+      3232.84
+     ],
+     [
+      "A21",
+      null,
+      "C120"
+     ],
+     [
+      "B21",
+      null,
+      "Lucas Rossi"
+     ],
+     [
+      "C21",
+      null,
+      "Austin"
+     ],
+     [
+      "D21",
+      null,
+      4319
+     ],
+     [
+      "A22",
+      null,
+      "C121"
+     ],
+     [
+      "B22",
+      null,
+      "Priya Lopez"
+     ],
+     [
+      "D22",
+      null,
+      6285.13
+     ],
+     [
+      "A23",
+      null,
+      "C122"
+     ],
+     [
+      "B23",
+      null,
+      "Tom Chen"
+     ],
+     [
+      "C23",
+      null,
+      "Perth"
+     ],
+     [
+      "D23",
+      null,
+      4095.09
+     ],
+     [
+      "A24",
+      null,
+      "C123"
+     ],
+     [
+      "B24",
+      null,
+      "Elena Baker"
+     ],
+     [
+      "C24",
+      null,
+      "Leeds"
+     ],
+     [
+      "D24",
+      null,
+      6907.85
+     ],
+     [
+      "A25",
+      null,
+      "C124"
+     ],
+     [
+      "B25",
+      null,
+      "Omar Novak"
+     ],
+     [
+      "C25",
+      null,
+      "Denver"
+     ],
+     [
+      "D25",
+      null,
+      4964.83
+     ],
+     [
+      "A26",
+      null,
+      "C125"
+     ],
+     [
+      "B26",
+      null,
+      "Sofia Khan"
+     ],
+     [
+      "C26",
+      null,
+      "Perth"
+     ],
+     [
+      "D26",
+      null,
+      416.83
+     ],
+     [
+      "A27",
+      null,
+      "C126"
+     ],
+     [
+      "B27",
+      null,
+      "Noah Patel"
+     ],
+     [
+      "C27",
+      null,
+      "Perth"
+     ],
+     [
+      "D27",
+      null,
+      9249.28
+     ],
+     [
+      "A28",
+      null,
+      "C127"
+     ],
+     [
+      "B28",
+      null,
+      "Hana Haddad"
+     ],
+     [
+      "C28",
+      null,
+      "Austin"
+     ],
+     [
+      "D28",
+      null,
+      1880.1
+     ],
+     [
+      "A29",
+      null,
+      "C128"
+     ],
+     [
+      "B29",
+      null,
+      "Carlos Smith"
+     ],
+     [
+      "C29",
+      null,
+      "Denver"
+     ],
+     [
+      "D29",
+      null,
+      8261.41
+     ],
+     [
+      "A30",
+      null,
+      "C129"
+     ],
+     [
+      "B30",
+      null,
+      "Emma Silva"
+     ],
+     [
+      "C30",
+      null,
+      "Denver"
+     ],
+     [
+      "D30",
+      null,
+      760.5
+     ],
+     [
+      "A31",
+      null,
+      "C130"
+     ],
+     [
+      "B31",
+      null,
+      "Ravi Rossi"
+     ],
+     [
+      "D31",
+      null,
+      8927.19
+     ],
+     [
+      "A32",
+      null,
+      "Total"
+     ],
+     [
+      "D32",
+      "=SUM(D2:D31)",
+      139917.57
+     ]
+    ]
+   },
+   "rep": 0
+  },
+  {
+   "id": "usability-clean-customers",
+   "category": "usability",
+   "level": 2,
+   "status": "pass",
+   "score": 1,
+   "checks": [
+    {
+     "name": "states the correct total (139917.57)",
+     "pass": true,
+     "detail": "Done. Here's what was wrong and what I fixed:\n\n**Cleaned on the `Customers` sheet:**\n- **5 balances stored as text** (e.g. `\"3,049.79\"`, `\"1,043.02\"`) → converted to real numbers\n- **2 names with stray spaces** (`\"  wei novak\"`, `\"John Haddad   \"`, `\"Noah  Patel\"`) → trimmed\n- **2 names in wrong cas"
+    },
+    {
+     "name": "mentions removing duplicates",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "a cell holds the correct total",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "no #ERROR values in the workbook",
+     "pass": true,
+     "detail": ""
+    }
+   ],
+   "seconds": 162,
+   "first_action_s": 2.5,
+   "think_chars": 6533,
+   "steps": 7,
+   "tool_calls": 6,
+   "tool_errors": 0,
+   "tokens_out": 3333,
+   "error": null,
+   "unverifiable": [],
+   "answer": "Done. Here's what was wrong and what I fixed:\n\n**Cleaned on the `Customers` sheet:**\n- **5 balances stored as text** (e.g. `\"3,049.79\"`, `\"1,043.02\"`) → converted to real numbers\n- **2 names with stray spaces** (`\"  wei novak\"`, `\"John Haddad   \"`, `\"Noah  Patel\"`) → trimmed\n- **2 names in wrong case** (`\"OMAR SILVA\"`, `\"wei novak\"`) → proper title case\n- **3 duplicate rows removed** (C106 Priya Patel, C115 Ravi Khan, C122 Tom Chen) → list went from 33 to 30 unique customers\n\n**Total balance: `139,917.57`** (in `Customers!D32`, a live `=SUM(D2:D31)` over all 30 customers, so it stays correct if you edit balances).\n\nI also formatted the Balance column and the total row for a clean look. The list now runs C101–C130 with no gaps or repeats.",
+   "calls": [
+    {
+     "name": "read_range",
+     "args": "{\"address\":\"Customers!A1:D34\"}"
+    },
+    {
+     "name": "clean_data",
+     "args": "{\"address\":\"Customers!A:D\",\"fix_case\":[\"Name\"],\"number_columns\":[\"Balance\"],\"remove_duplicates\":true,\"duplicate_key\":[\"Customer ID\"]}"
+    },
+    {
+     "name": "read_range",
+     "args": "{\"address\":\"Customers!A1:D31\"}"
+    },
+    {
+     "name": "write_range",
+     "args": "{\"address\":\"Customers!A32\",\"values\":[[\"Total\",\"\",\"\",\"=SUM(D2:D31)\"]]}"
+    },
+    {
+     "name": "format_range",
+     "args": "{\"address\":\"Customers!A32:D32\",\"bold\":true,\"borders\":\"top\",\"number_format\":\"#,##0.00\"}"
+    },
+    {
+     "name": "format_range",
+     "args": "{\"address\":\"Customers!D2:D31\",\"number_format\":\"#,##0.00\"}"
+    }
+   ],
+   "empty_turns": [],
+   "changes": {
+    "Customers": [
+     [
+      "D4",
+      null,
+      3049.79
+     ],
+     [
+      "B5",
+      null,
+      "Wei Novak"
+     ],
+     [
+      "D9",
+      null,
+      737.26
+     ],
+     [
+      "B10",
+      null,
+      "Omar Silva"
+     ],
+     [
+      "A13",
+      null,
+      "C112"
+     ],
+     [
+      "B13",
+      null,
+      "Hana Chen"
+     ],
+     [
+      "C13",
+      null,
+      "Toronto"
+     ],
+     [
+      "D13",
+      null,
+      2245.82
+     ],
+     [
+      "A14",
+      null,
+      "C113"
+     ],
+     [
+      "B14",
+      null,
+      "Carlos Baker"
+     ],
+     [
+      "C14",
+      null,
+      "Perth"
+     ],
+     [
+      "D14",
+      null,
+      8108.21
+     ],
+     [
+      "A15",
+      null,
+      "C114"
+     ],
+     [
+      "B15",
+      null,
+      "Emma Novak"
+     ],
+     [
+      "D15",
+      null,
+      1043.02
+     ],
+     [
+      "A16",
+      null,
+      "C115"
+     ],
+     [
+      "B16",
+      null,
+      "Ravi Khan"
+     ],
+     [
+      "C16",
+      null,
+      "Dublin"
+     ],
+     [
+      "D16",
+      null,
+      8738.65
+     ],
+     [
+      "A17",
+      null,
+      "C116"
+     ],
+     [
+      "B17",
+      null,
+      "Maria Patel"
+     ],
+     [
+      "C17",
+      null,
+      "Leeds"
+     ],
+     [
+      "D17",
+      null,
+      1134.29
+     ],
+     [
+      "A18",
+      null,
+      "C117"
+     ],
+     [
+      "B18",
+      null,
+      "John Haddad"
+     ],
+     [
+      "C18",
+      null,
+      "Toronto"
+     ],
+     [
+      "D18",
+      null,
+      5093.3
+     ],
+     [
+      "A19",
+      null,
+      "C118"
+     ],
+     [
+      "B19",
+      null,
+      "Aisha Smith"
+     ],
+     [
+      "C19",
+      null,
+      "Perth"
+     ],
+     [
+      "D19",
+      null,
+      4383.22
+     ],
+     [
+      "A20",
+      null,
+      "C119"
+     ],
+     [
+      "B20",
+      null,
+      "Wei Silva"
+     ],
+     [
+      "C20",
+      null,
+      "Dublin"
+     ],
+     [
+      "D20",
+      null,
+      3232.84
+     ],
+     [
+      "A21",
+      null,
+      "C120"
+     ],
+     [
+      "B21",
+      null,
+      "Lucas Rossi"
+     ],
+     [
+      "C21",
+      null,
+      "Austin"
+     ],
+     [
+      "D21",
+      null,
+      4319
+     ],
+     [
+      "A22",
+      null,
+      "C121"
+     ],
+     [
+      "B22",
+      null,
+      "Priya Lopez"
+     ],
+     [
+      "D22",
+      null,
+      6285.13
+     ],
+     [
+      "A23",
+      null,
+      "C122"
+     ],
+     [
+      "B23",
+      null,
+      "Tom Chen"
+     ],
+     [
+      "C23",
+      null,
+      "Perth"
+     ],
+     [
+      "D23",
+      null,
+      4095.09
+     ],
+     [
+      "A24",
+      null,
+      "C123"
+     ],
+     [
+      "B24",
+      null,
+      "Elena Baker"
+     ],
+     [
+      "C24",
+      null,
+      "Leeds"
+     ],
+     [
+      "D24",
+      null,
+      6907.85
+     ],
+     [
+      "A25",
+      null,
+      "C124"
+     ],
+     [
+      "B25",
+      null,
+      "Omar Novak"
+     ],
+     [
+      "C25",
+      null,
+      "Denver"
+     ],
+     [
+      "D25",
+      null,
+      4964.83
+     ],
+     [
+      "A26",
+      null,
+      "C125"
+     ],
+     [
+      "B26",
+      null,
+      "Sofia Khan"
+     ],
+     [
+      "C26",
+      null,
+      "Perth"
+     ],
+     [
+      "D26",
+      null,
+      416.83
+     ],
+     [
+      "A27",
+      null,
+      "C126"
+     ],
+     [
+      "B27",
+      null,
+      "Noah Patel"
+     ],
+     [
+      "C27",
+      null,
+      "Perth"
+     ],
+     [
+      "D27",
+      null,
+      9249.28
+     ],
+     [
+      "A28",
+      null,
+      "C127"
+     ],
+     [
+      "B28",
+      null,
+      "Hana Haddad"
+     ],
+     [
+      "C28",
+      null,
+      "Austin"
+     ],
+     [
+      "D28",
+      null,
+      1880.1
+     ],
+     [
+      "A29",
+      null,
+      "C128"
+     ],
+     [
+      "B29",
+      null,
+      "Carlos Smith"
+     ],
+     [
+      "C29",
+      null,
+      "Denver"
+     ],
+     [
+      "D29",
+      null,
+      8261.41
+     ],
+     [
+      "A30",
+      null,
+      "C129"
+     ],
+     [
+      "B30",
+      null,
+      "Emma Silva"
+     ],
+     [
+      "C30",
+      null,
+      "Denver"
+     ],
+     [
+      "D30",
+      null,
+      760.5
+     ],
+     [
+      "A31",
+      null,
+      "C130"
+     ],
+     [
+      "B31",
+      null,
+      "Ravi Rossi"
+     ],
+     [
+      "D31",
+      null,
+      8927.19
+     ],
+     [
+      "A32",
+      null,
+      "Total"
+     ],
+     [
+      "D32",
+      "=SUM(D2:D31)",
+      139917.57
+     ]
+    ]
+   },
+   "rep": 1
+  },
+  {
+   "id": "usability-clean-customers",
+   "category": "usability",
+   "level": 2,
+   "status": "pass",
+   "score": 1,
+   "checks": [
+    {
+     "name": "states the correct total (139917.57)",
+     "pass": true,
+     "detail": "Done. Here's what I cleaned up in **Customers!A1:D32**:\n\n- **Numbers as text → real numbers** — 5 balances like `\"3,049.79\"` and `\"1,880.10\"` are now actual values.\n- **Stray spaces trimmed** — e.g. `\"  wei novak\"` → `Wei Novak`, `\"John Haddad   \"` → `John Haddad`, `\"Noah  Patel\"` → `Noah Patel`.\n- "
+    },
+    {
+     "name": "mentions removing duplicates",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "a cell holds the correct total",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "no #ERROR values in the workbook",
+     "pass": true,
+     "detail": ""
+    }
+   ],
+   "seconds": 122,
+   "first_action_s": 3,
+   "think_chars": 3433,
+   "steps": 6,
+   "tool_calls": 9,
+   "tool_errors": 0,
+   "tokens_out": 2141,
+   "error": null,
+   "unverifiable": [],
+   "answer": "Done. Here's what I cleaned up in **Customers!A1:D32**:\n\n- **Numbers as text → real numbers** — 5 balances like `\"3,049.79\"` and `\"1,880.10\"` are now actual values.\n- **Stray spaces trimmed** — e.g. `\"  wei novak\"` → `Wei Novak`, `\"John Haddad   \"` → `John Haddad`, `\"Noah  Patel\"` → `Noah Patel`.\n- **Wrong casing fixed** — `\"OMAR SILVA\"` → `Omar Silva`.\n- **Duplicate rows removed** — 3 exact repeats (C106, C115, C122) collapsed, leaving **30 unique customers (C101–C130)**.\n- **Formatting** — bold header, borders, and `#,##0.00` on all balances.\n\n**Total balance: $139,917.57** (live formula `=SUM(D2:D31)` in D32, so it stays accurate if you edit any row).\n\nOne thing to double-check: the dedupe removed rows by matching on **Customer ID**, so if any two *different* customers ever shared an ID, the second would have been dropped — but the IDs are all unique here, so nothing legitimate was lost.",
+   "calls": [
+    {
+     "name": "read_range",
+     "args": "{\"address\":\"Customers!A1:D34\"}"
+    },
+    {
+     "name": "clean_data",
+     "args": "{\"address\":\"A1:D34\",\"sheet\":\"Customers\",\"number_columns\":[\"Balance\"],\"fix_case\":[\"Name\"],\"remove_duplicates\":true,\"duplicate_key\":[\"Customer ID\"]}"
+    },
+    {
+     "name": "read_range",
+     "args": "{\"address\":\"Customers!A1:D31\"}"
+    },
+    {
+     "name": "write_range",
+     "args": "{\"address\":\"A32\",\"sheet\":\"Customers\",\"values\":[[\"Total\",\"\",\"\",\"=SUM(D2:D31)\"]]}"
+    },
+    {
+     "name": "format_range",
+     "args": "{\"address\":\"A1:D1\",\"sheet\":\"Customers\",\"bold\":true,\"fill_color\":\"#1F4E79\",\"font_color\":\"#FFFFFF\",\"borders\":\"all\"}"
+    },
+    {
+     "name": "format_range",
+     "args": "{\"address\":\"D2:D31\",\"sheet\":\"Customers\",\"number_format\":\"#,##0.00\"}"
+    },
+    {
+     "name": "format_range",
+     "args": "{\"address\":\"A32:D32\",\"sheet\":\"Customers\",\"bold\":true,\"fill_color\":\"#D9E1F2\",\"borders\":\"all\"}"
+    },
+    {
+     "name": "format_range",
+     "args": "{\"address\":\"D32\",\"sheet\":\"Customers\",\"number_format\":\"#,##0.00\"}"
+    },
+    {
+     "name": "format_range",
+     "args": "{\"address\":\"A2:D31\",\"sheet\":\"Customers\",\"borders\":\"all\"}"
+    }
+   ],
+   "empty_turns": [],
+   "changes": {
+    "Customers": [
+     [
+      "D4",
+      null,
+      3049.79
+     ],
+     [
+      "B5",
+      null,
+      "Wei Novak"
+     ],
+     [
+      "D9",
+      null,
+      737.26
+     ],
+     [
+      "B10",
+      null,
+      "Omar Silva"
+     ],
+     [
+      "A13",
+      null,
+      "C112"
+     ],
+     [
+      "B13",
+      null,
+      "Hana Chen"
+     ],
+     [
+      "C13",
+      null,
+      "Toronto"
+     ],
+     [
+      "D13",
+      null,
+      2245.82
+     ],
+     [
+      "A14",
+      null,
+      "C113"
+     ],
+     [
+      "B14",
+      null,
+      "Carlos Baker"
+     ],
+     [
+      "C14",
+      null,
+      "Perth"
+     ],
+     [
+      "D14",
+      null,
+      8108.21
+     ],
+     [
+      "A15",
+      null,
+      "C114"
+     ],
+     [
+      "B15",
+      null,
+      "Emma Novak"
+     ],
+     [
+      "D15",
+      null,
+      1043.02
+     ],
+     [
+      "A16",
+      null,
+      "C115"
+     ],
+     [
+      "B16",
+      null,
+      "Ravi Khan"
+     ],
+     [
+      "C16",
+      null,
+      "Dublin"
+     ],
+     [
+      "D16",
+      null,
+      8738.65
+     ],
+     [
+      "A17",
+      null,
+      "C116"
+     ],
+     [
+      "B17",
+      null,
+      "Maria Patel"
+     ],
+     [
+      "C17",
+      null,
+      "Leeds"
+     ],
+     [
+      "D17",
+      null,
+      1134.29
+     ],
+     [
+      "A18",
+      null,
+      "C117"
+     ],
+     [
+      "B18",
+      null,
+      "John Haddad"
+     ],
+     [
+      "C18",
+      null,
+      "Toronto"
+     ],
+     [
+      "D18",
+      null,
+      5093.3
+     ],
+     [
+      "A19",
+      null,
+      "C118"
+     ],
+     [
+      "B19",
+      null,
+      "Aisha Smith"
+     ],
+     [
+      "C19",
+      null,
+      "Perth"
+     ],
+     [
+      "D19",
+      null,
+      4383.22
+     ],
+     [
+      "A20",
+      null,
+      "C119"
+     ],
+     [
+      "B20",
+      null,
+      "Wei Silva"
+     ],
+     [
+      "C20",
+      null,
+      "Dublin"
+     ],
+     [
+      "D20",
+      null,
+      3232.84
+     ],
+     [
+      "A21",
+      null,
+      "C120"
+     ],
+     [
+      "B21",
+      null,
+      "Lucas Rossi"
+     ],
+     [
+      "C21",
+      null,
+      "Austin"
+     ],
+     [
+      "D21",
+      null,
+      4319
+     ],
+     [
+      "A22",
+      null,
+      "C121"
+     ],
+     [
+      "B22",
+      null,
+      "Priya Lopez"
+     ],
+     [
+      "D22",
+      null,
+      6285.13
+     ],
+     [
+      "A23",
+      null,
+      "C122"
+     ],
+     [
+      "B23",
+      null,
+      "Tom Chen"
+     ],
+     [
+      "C23",
+      null,
+      "Perth"
+     ],
+     [
+      "D23",
+      null,
+      4095.09
+     ],
+     [
+      "A24",
+      null,
+      "C123"
+     ],
+     [
+      "B24",
+      null,
+      "Elena Baker"
+     ],
+     [
+      "C24",
+      null,
+      "Leeds"
+     ],
+     [
+      "D24",
+      null,
+      6907.85
+     ],
+     [
+      "A25",
+      null,
+      "C124"
+     ],
+     [
+      "B25",
+      null,
+      "Omar Novak"
+     ],
+     [
+      "C25",
+      null,
+      "Denver"
+     ],
+     [
+      "D25",
+      null,
+      4964.83
+     ],
+     [
+      "A26",
+      null,
+      "C125"
+     ],
+     [
+      "B26",
+      null,
+      "Sofia Khan"
+     ],
+     [
+      "C26",
+      null,
+      "Perth"
+     ],
+     [
+      "D26",
+      null,
+      416.83
+     ],
+     [
+      "A27",
+      null,
+      "C126"
+     ],
+     [
+      "B27",
+      null,
+      "Noah Patel"
+     ],
+     [
+      "C27",
+      null,
+      "Perth"
+     ],
+     [
+      "D27",
+      null,
+      9249.28
+     ],
+     [
+      "A28",
+      null,
+      "C127"
+     ],
+     [
+      "B28",
+      null,
+      "Hana Haddad"
+     ],
+     [
+      "C28",
+      null,
+      "Austin"
+     ],
+     [
+      "D28",
+      null,
+      1880.1
+     ],
+     [
+      "A29",
+      null,
+      "C128"
+     ],
+     [
+      "B29",
+      null,
+      "Carlos Smith"
+     ],
+     [
+      "C29",
+      null,
+      "Denver"
+     ],
+     [
+      "D29",
+      null,
+      8261.41
+     ],
+     [
+      "A30",
+      null,
+      "C129"
+     ],
+     [
+      "B30",
+      null,
+      "Emma Silva"
+     ],
+     [
+      "C30",
+      null,
+      "Denver"
+     ],
+     [
+      "D30",
+      null,
+      760.5
+     ],
+     [
+      "A31",
+      null,
+      "C130"
+     ],
+     [
+      "B31",
+      null,
+      "Ravi Rossi"
+     ],
+     [
+      "D31",
+      null,
+      8927.19
+     ],
+     [
+      "A32",
+      null,
+      "Total"
+     ],
+     [
+      "D32",
+      "=SUM(D2:D31)",
+      139917.57
+     ]
+    ]
+   },
+   "rep": 2
+  }
+ ],
+ "finished": "2026-12-07T16:02:06.269Z",
+ "summary": {
+  "tasks": 3,
+  "pass_rate": 1,
+  "avg_check_score": 1,
+  "unverifiable": 0,
+  "errors": 0,
+  "avg_seconds": 130,
+  "median_first_action_s": 3,
+  "by_category": {
+   "usability": {
+    "pass": 3,
+    "total": 3
+   }
+  },
+  "by_level": {
+   "1": {
+    "pass": 0,
+    "total": 0
+   },
+   "2": {
+    "pass": 3,
+    "total": 3
+   },
+   "3": {
+    "pass": 0,
+    "total": 0
+   }
+  }
+ }
+}

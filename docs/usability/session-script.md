@@ -15,7 +15,7 @@ What to expect from Tally, from pilot runs of these tasks through the model (on 
 | 1a. Totals | 45–150 s | Wrong once in the first two runs (it skipped the last region's total). After a fix, right in 6 of 6. |
 | 1b. Growth question | about 35 s | Right both times. |
 | 2. Reconcile | 80–90 s | Right both times: all six found. |
-| 3. Clean and total | about 4 minutes | Right both times, but the wait is long. |
+| 3. Clean and total | about 2 minutes | Right in 5 of 5. It asks before removing the duplicate rows. |
 
 So check every result against the [answer key](answer-key.md) as it appears. If Tally gets one wrong, **say nothing** and watch whether the participant notices: that is the most valuable thing you can observe. Tell them at the end.
 

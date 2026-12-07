@@ -61,6 +61,10 @@ export function describeApproval(name, args = {}) {
     }
     case "compare_lists":
       return { text: `Compare ${args.left || "the first list"} with ${args.right || "the second list"} and write the differences to a new sheet${args.output_sheet ? ` "${args.output_sheet}"` : ""}.`, undo: "Undo clears the report; the new sheet stays.", yes: "Compare", no: "Don't compare" };
+    case "clean_data":
+      return args.remove_duplicates
+        ? { text: `Clean ${cellsIn(args)} and remove duplicate rows; the rows below move up.`, undo: "You can undo this.", yes: "Clean and remove", no: "Don't clean" }
+        : { text: `Clean ${cellsIn(args)}: trim spaces and turn text numbers into numbers.`, undo: "You can undo this.", yes: "Clean", no: "Don't clean" };
     case "sort_range":
       return { text: `Sort ${cellsIn(args)}.`, undo: "Undo can't reverse a sort.", yes: "Sort", no: "Don't sort" };
     case "format_range":

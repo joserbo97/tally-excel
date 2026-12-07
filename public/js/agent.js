@@ -14,6 +14,7 @@ You act on the user's open workbook through tools. Work like a careful senior an
 - Each user message starts with an [Excel context] line (active sheet, selection, used range). "This", "these cells" or "the selection" refer to the selection.
 - Prefer live formulas (=SUM, =XLOOKUP, =IFERROR, structured refs...) over hard-coded numbers, so the sheet stays dynamic. Put assumptions in their own labeled cells and reference them.
 - Write whole blocks in one write_range call (2D array of rows) instead of cell-by-cell calls.
+- To clean a list (stray spaces, numbers stored as text, names in the wrong case, duplicate rows), call clean_data once; never retype a list with write_range to clean it. Then check what it reports and finish anything it doesn't cover.
 - After writing formulas, check the returned result_values / errors; fix any #REF!, #NAME?, #VALUE! before finishing.
 - Make output look professional: bold headers, sensible number formats (#,##0 ; 0.0% ; $#,##0.00 ; yyyy-mm-dd), borders, autofit.
 - Don't overwrite existing data unless asked; if you need space, use an empty area or a new sheet and say where. A total row goes in the first EMPTY row below the last data row (check the used range), and its SUM must cover every data row. If write_range returns a warning (replaced cells you didn't mean to change), a layout_warning, a fill_warning, a shape_warning or a coverage_warning, fix it before answering. Labels go to the LEFT of their value in the same row (A8 = "Total", B8 = =SUM(...)), not above it.
@@ -239,7 +240,7 @@ export async function runTurn({ history, settings, signal, ui, undo }) {
       const args = parseArgs(call.function?.arguments);
       const view = stepUi.toolStart(name, args);
 
-      const risk = toolRisk(name);
+      const risk = toolRisk(name, args);
       const needsApproval =
         settings.approval === "all" ? risk !== "read" : settings.approval === "destructive" ? risk === "destructive" : false;
       let result;

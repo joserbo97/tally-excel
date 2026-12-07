@@ -225,6 +225,7 @@ function toolLabel(name, a) {
     case "create_table": return `<b>Create table</b>${where}`;
     case "create_chart": return `<b>Create ${esc(a.type || "")} chart</b>${where}`;
     case "sort_range": return `<b>Sort</b>${where}`;
+    case "clean_data": return `<b>Clean${a.remove_duplicates ? " and remove duplicates" : ""}</b>${where}`;
     case "compare_lists": return `<b>Compare</b> ${esc(a.left || "")} with ${esc(a.right || "")}${a.address ? " →" + where : ""}`;
     case "find_cells": return `<b>Search</b> “${esc(a.query || "")}”`;
     case "select_range": return `<b>Select</b>${where}`;
@@ -326,7 +327,7 @@ function toolCard(container, name, args, result) {
       box.append(el("div", "why", esc(d.text)), el("div", "undo-note", esc(d.undo)));
       const btns = el("div", "btns");
       // Destructive steps (clear, delete, run code) get a red confirm button; green would read as "safe".
-      const yes = el("button", toolRisk(name) === "destructive" ? "yes danger" : "yes", esc(d.yes));
+      const yes = el("button", toolRisk(name, args) === "destructive" ? "yes danger" : "yes", esc(d.yes));
       const no = el("button", "", esc(d.no));
       btns.append(yes, no);
       box.append(btns);
