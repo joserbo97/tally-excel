@@ -4,7 +4,7 @@
 //   risk    - "read" | "write" | "destructive" (drives the approval prompt)
 //   run     - async (args, ctx) => result object (serialized back to the model)
 
-import { shiftFormulaRows } from "./formulas.js";
+import { shiftFormulaRows, relativeRowRefs } from "./formulas.js";
 import { findColumn, compareRows, issueText, asText } from "./compare.js";
 
 const MAX_READ_CELLS = 3000;
@@ -104,7 +104,41 @@ export function replacedCells(before, after, rowIndex, columnIndex, limit = 12) 
 
 // A "Total" label written directly above its formula in the same column — the value then sits a
 // row lower than intended, usually instead of label in column A and formula beside it.
-export function labelAboveTotal(data, rowIndex, columnIndex) {
+export // A block of equal-length rows followed by one longer last row is usually a total row meant for another
+// column: every row starts in the block's first column, so that row lands to the right of where it belongs.
+function unevenLastRow(values, firstRow, firstCol) {
+  if (!Array.isArray(values) || values.length < 3 || !values.every(Array.isArray)) return null;
+  const last = values[values.length - 1], body = values.slice(0, -1).filter((r) => r.length);
+  const width = body[0]?.length;
+  if (body.length < 2 || !body.every((r) => r.length === width) || last.length <= width) return null;
+  const row = firstRow + values.length - 1, from = colLetter(firstCol), to = colLetter(firstCol + last.length - 1);
+  return `The last row has ${last.length} cells but the rows above have ${width}. Every row starts in column ${from}, so the last row went into ${from}${row}:${to}${row}. If it was meant to start in another column (a total row usually starts in column A), clear ${from}${row}:${to}${row} and write that row on its own at the right address.`;
+}
+
+// Filling down shifts relative rows, like Excel's fill handle. Two slips make every filled row wrong:
+// an input cell referenced without $ (=B8 becomes B9, B10…), and a typed number meant as a counter (2, 2, 2…).
+function fillDownWarning(given, firstRow, firstCol, extra) {
+  if (!extra) return null;
+  const template = given[given.length - 1], templateRow = firstRow + given.length - 1;
+  const notes = [];
+  const moving = [...new Set(template.flatMap((v) => relativeRowRefs(v).filter((r) => r.row < firstRow && templateRow - r.row >= 2).map((r) => r.ref)))];
+  if (moving.length) {
+    const fixed = moving.map((r) => r.replace(/(\d+)$/, "$$$1"));
+    notes.push(`${moving.join(", ")} ${moving.length > 1 ? "are" : "is"} above the filled rows and had no $ on the row, so each filled row points one row further down (${moving[0]} → ${shiftFormulaRows("=" + moving[0], 1).slice(1)} → …). If ${moving.length > 1 ? "they are inputs" : "it is an input"}, write ${fixed.join(", ")} and write the block again.`);
+  }
+  if (given.length >= 2) {
+    const prev = given[given.length - 2];
+    template.forEach((v, c) => {
+      if (typeof v === "number" && typeof prev[c] === "number" && v !== prev[c]) {
+        const col = colLetter(firstCol + c);
+        notes.push(`The number ${v} in column ${col} is copied unchanged to every filled row. For a counter, use a formula such as =${col}${templateRow - 1}+1.`);
+      }
+    });
+  }
+  return notes.length ? notes.join(" ") : null;
+}
+
+function labelAboveTotal(data, rowIndex, columnIndex) {
   for (let r = 0; r + 1 < data.length; r++) {
     for (let c = 0; c < data[r].length; c++) {
       const label = data[r][c];
@@ -272,10 +306,13 @@ const tools = {
     },
     async run({ address, sheet, values, fill_down_to_row }, ctx) {
       let data = to2D(values);
+      let given = values;
+      if (typeof given === "string") try { given = JSON.parse(given); } catch { given = null; }
       return Excel.run(async (context) => {
         const { ws, range: anchor } = getRange(context, sheet, address);
+        let fillWarning = null;
         if (fill_down_to_row != null) {
-          anchor.load("rowIndex");
+          anchor.load("rowIndex,columnIndex");
           await context.sync();
           const lastRow = anchor.rowIndex + data.length; // 1-based row of the template (last given row)
           const extra = Math.floor(Number(fill_down_to_row)) - lastRow;
@@ -284,6 +321,7 @@ const tools = {
           const template = data[data.length - 1];
           const filled = Array.from({ length: extra }, (_, k) => template.map((v) => (typeof v === "string" && v.startsWith("=") ? shiftFormulaRows(v, k + 1) : v)));
           data = [...data, ...filled];
+          fillWarning = fillDownWarning(data.slice(0, lastRow - anchor.rowIndex), anchor.rowIndex + 1, anchor.columnIndex, extra);
         }
         const target = anchor.getCell(0, 0).getResizedRange(data.length - 1, data[0].length - 1);
         target.load("address,formulas,numberFormat");
@@ -302,6 +340,9 @@ const tools = {
         if (errs.length) out.errors = errs;
         const stacked = labelAboveTotal(data, target.rowIndex, target.columnIndex);
         if (stacked) out.layout_warning = stacked;
+        if (fillWarning) out.fill_warning = fillWarning;
+        const uneven = fill_down_to_row == null && unevenLastRow(given, target.rowIndex + 1, target.columnIndex);
+        if (uneven) out.shape_warning = uneven;
         const replaced = replacedCells(previous, target.formulas, target.rowIndex, target.columnIndex);
         if (replaced.count) {
           out.replaced_cells = replaced;
@@ -549,7 +590,11 @@ const tools = {
           },
           title: { type: "string" },
           position: { type: "string", description: "Top-left cell to place the chart, e.g. 'H2'." },
-          series_by: { type: "string", enum: ["auto", "columns", "rows"] },
+          series_by: {
+            type: "string",
+            enum: ["auto", "columns", "rows"],
+            description: "'columns': each column header after the first is a series (in the legend) and the first column's labels go along the axis. 'rows': each row label is a series and the header row goes along the axis.",
+          },
         },
         required: ["source", "type"],
       },
@@ -568,7 +613,13 @@ const tools = {
       };
       return Excel.run(async (context) => {
         const { ws, range } = getRange(context, sheet, source);
-        const by = { auto: "Auto", columns: "Columns", rows: "Rows" }[series_by] || "Auto";
+        range.load("rowCount,columnCount");
+        await context.sync();
+        const small = range.rowCount * range.columnCount <= 50000; // whole-column sources: skip reading values
+        if (small) range.load("values");
+        // Excel's "Auto" makes series of whichever side is shorter; resolve it so the result can say what was charted.
+        let by = { auto: "Auto", columns: "Columns", rows: "Rows" }[series_by] || "Auto";
+        if (by === "Auto") by = range.rowCount >= range.columnCount ? "Columns" : "Rows";
         const chart = ws.charts.add(types[type] || "ColumnClustered", range, by);
         if (title) {
           chart.title.text = title;
@@ -580,7 +631,13 @@ const tools = {
         }
         chart.load("name");
         await context.sync();
-        return { chart: chart.name, type: types[type] };
+        // Say what ended up in the legend and on the axis, so the model can check the orientation without more calls.
+        if (!small) return { chart: chart.name, type: types[type], series_by: by.toLowerCase() };
+        const v = range.values, label = (x) => String(x ?? "");
+        const headers = v[0].slice(1).map(label), rowLabels = v.slice(1).map((r) => label(r[0]));
+        const [series, axis] = by === "Columns" ? [headers, rowLabels] : [rowLabels, headers];
+        const cap = (a) => (a.length > 12 ? [...a.slice(0, 12), `…${a.length - 12} more`] : a);
+        return { chart: chart.name, type: types[type], series_by: by.toLowerCase(), series: cap(series), axis_labels: cap(axis) };
       });
     },
   },

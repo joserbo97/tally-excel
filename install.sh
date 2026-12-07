@@ -83,7 +83,10 @@ fi
 if ! command -v brew >/dev/null 2>&1; then
   for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)" && break; done
 fi
-command -v brew >/dev/null 2>&1 && ok "Homebrew is installed" || fail "Homebrew is needed to install the tools. Install it with the one-line command at https://brew.sh, then run this again."
+if command -v brew >/dev/null 2>&1; then ok "Homebrew is installed"
+elif [ "$CHECK_ONLY" = 1 ]; then NO_BREW=1; warn "Homebrew isn't installed: install it first with the one-line command at https://brew.sh (asks for your password)."
+else fail "Homebrew is needed to install the tools. Install it with the one-line command at https://brew.sh, then run this again."
+fi
 
 if [ "$CHECK_ONLY" = 1 ]; then
   step "What the install would do"
@@ -102,7 +105,8 @@ if [ "$CHECK_ONLY" = 1 ]; then
   todo "Certificate for https://localhost (asks for your password)" cert_ok
   todo "Tally registered with Excel" test -f "$HOME/Library/Containers/com.microsoft.Excel/Data/Documents/wef/tally.xml"
   todo "Background server" curl -fsk --max-time 2 https://localhost:3443/taskpane.html
-  step "Check finished: this Mac can run Tally. Nothing was changed."
+  if [ "${NO_BREW:-}" = 1 ]; then step "Check finished: install Homebrew first, then this Mac can run Tally. Nothing was changed."
+  else step "Check finished: this Mac can run Tally. Nothing was changed."; fi
   exit 0
 fi
 

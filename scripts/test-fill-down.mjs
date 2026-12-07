@@ -48,6 +48,19 @@ ok(same.rows === 2 && api.value("Ledger!F3") === "", "fill row equal to the last
 // numeric string from the model is accepted
 const s = await runTool("write_range", { address: "G2", sheet: "Ledger", values: [["=B2*2"]], fill_down_to_row: "4" }, { undo: [] });
 ok(s.rows === 3 && api.value("Ledger!G4") === 6, "fill_down_to_row given as a string works", JSON.stringify(s));
+ok(!s.fill_warning && !r.fill_warning, "a correct fill gets no fill_warning", String(s.fill_warning || r.fill_warning));
+
+// Slips that make every filled row wrong are named, with the fix
+{
+  const { Excel: E2 } = createWorkbook({ sheets: { Loan: [["Amount", 1000], ["Rate", 0.01], ["Payment", 100], [], ["n", "Pay", "Balance"]] } });
+  globalThis.Excel = E2;
+  const w = await runTool("write_range", { sheet: "Loan", address: "A6", values: [[1, "=B3", "=B1-B6"], [2, "=B3", "=C6-B7"]], fill_down_to_row: 10 }, { undo: [] });
+  ok(/B3 is above the filled rows/.test(w.fill_warning || "") && /B\$3/.test(w.fill_warning), "an input referenced without $ is named, with B$3 as the fix", String(w.fill_warning));
+  ok(/number 2 in column A/.test(w.fill_warning || "") && /=A6\+1/.test(w.fill_warning), "a typed counter is named, with =A6+1 as the fix", String(w.fill_warning));
+  const run = await runTool("write_range", { sheet: "Loan", address: "E6", values: [["=E5+B6"]], fill_down_to_row: 10 }, { undo: [] });
+  ok(!run.fill_warning, "a running total that refers to the row just above isn't flagged", String(run.fill_warning));
+  globalThis.Excel = Excel;
+}
 
 console.log(bad ? `\n${bad} failed` : "\nall passed");
 process.exit(bad ? 1 : 0);

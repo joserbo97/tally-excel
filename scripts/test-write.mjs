@@ -50,6 +50,21 @@ ok(api.value("Sales!B3") === 99 && edit.replaced_cells?.count === 1, "a delibera
   globalThis.Excel = Excel;
 }
 
+// The uneven-rows slip from the benchmark: a Total column and the Total row sent in one block anchored at F1,
+// so the total row landed in F8:K8 instead of A8:F8.
+{
+  const { Excel: E2 } = createWorkbook({ sheets: { S: [["Region", "Q1", "Q2", "Q3", "Q4"], ["North", 1, 2, 3, 4], ["South", 1, 2, 3, 4]] } });
+  globalThis.Excel = E2;
+  const slip = await runTool("write_range", { sheet: "S", address: "F1", values: [["Total"], ["=SUM(B2:E2)"], ["=SUM(B3:E3)"], ["Total", "=SUM(B2:B3)", "=SUM(C2:C3)"]] }, { undo: [] });
+  ok(/F4:H4/.test(slip.shape_warning || "") && /column A/.test(slip.shape_warning), "a longer last row under a block is flagged, with where it went", JSON.stringify(slip));
+  const asText = await runTool("write_range", { sheet: "S", address: "J1", values: '[["a"],["b"],["c","d"]]' }, { undo: [] });
+  ok(/J3:K3/.test(asText.shape_warning || ""), "…also when values arrive as a JSON string", JSON.stringify(asText));
+  const title = await runTool("write_range", { sheet: "S", address: "A10", values: [["Loan schedule"], [], ["Amount", 1000], ["Rate", 0.05]] }, { undo: [] });
+  const even = await runTool("write_range", { sheet: "S", address: "A20", values: [["a", "b"], ["c", "d"], ["e", "f"]] }, { undo: [] });
+  ok(!title.shape_warning && !even.shape_warning, "a title above a wider table, and even rows, aren't flagged", JSON.stringify([title.shape_warning, even.shape_warning]));
+  globalThis.Excel = Excel;
+}
+
 // Pure helper: column letters and the list limit.
 const many = replacedCells([Array(30).fill("x")], [Array(30).fill("y")], 0, 25);
 ok(many.count === 30 && many.cells.length === 12 && many.cells[0].cell === "Z1" && many.cells[1].cell === "AA1", "counts all, lists the first 12, letters past Z", JSON.stringify(many.cells.slice(0, 2)));
