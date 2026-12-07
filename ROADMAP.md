@@ -7,8 +7,8 @@ Where Tally stands (2026-12-07) and what would make it better, most important fi
 | Evidence | no outside users yet; the session kit is ready in `docs/usability` | 5 usability sessions done |
 | Install | one line, with a `--check` preview; untested on a fresh Mac | tested on a clean macOS account |
 | Reach | Mac with Apple silicon and 32 GB only | Windows, and a smaller model for 16–24 GB Macs |
-| Speed | about 4–5 s to the first action; 61 s per task on a quiet Mac, 80 s on a busy one; clean-up about 2 minutes | quick answers for quick questions |
-| Accuracy | 33 of 34 tasks in each of the last two full runs (2026-12-06 and 2026-12-07); the one miss on 12-07 was a correct answer the checker didn't recognise | every hard task passes 3 of 3 in one full run |
+| Speed | about 4–5 s to the first action; everyday tasks about a minute; hard tasks 3–4 minutes on average, up to 8 | quick answers for quick questions; hard tasks under 2 minutes |
+| Accuracy | every hard task passed 3 of 3 in one run (21 of 21, 2026-12-07); 33 of 34 in each of the last two full runs | keep it there as tools change |
 
 ## 1. Reconciliation (done)
 
@@ -69,6 +69,8 @@ Each of these was a slip seen in a benchmark or pilot run. `write_range` now ret
 **Real Excel check (2026-12-07):** in Excel itself, `clean_data` asked before removing rows and Undo restored the list; the three warnings above fired with the right cells; the chart reported the right series and labels.
 
 **Full benchmark (2026-12-07):** 33 of 34 tasks, all 7 hard tasks included. The one marked failed, `analysis-find-errors`, gave the right answer ("the Prices sheet has no Chai row") in words the checker didn't accept; the checker now accepts them, so that answer would score 34 of 34. The Mac was busy with other work during the run (about 21 tokens a second), so the 80 s average is slower than the 61 s of 2026-12-06; the slowest tasks were the amortization schedule (307 s) and the month-by-category grid (265 s).
+
+**Hard suite, three times (2026-12-07):** 21 of 21, the first run in which every hard task passed 3 of 3. It was slow: 211 s per task on average at about 18 tokens a second (the Mac wasn't idle), from 41 s for a reconciliation to 473 s for the month-by-category grid. Speed on hard tasks is now the weakest measured result.
 
 ## Fixed on 2026-11-22
 
