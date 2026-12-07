@@ -49,6 +49,17 @@ ok(api.value("Customers!A34") === "C130" && api.value("Customers!D4") === "3,049
   globalThis.Excel = Excel;
 }
 
+// Cells formatted as Text: after cleaning, no number in the column is left with the Text format
+{
+  const { Excel: E3, api: a3 } = createWorkbook({ sheets: { S: [["ID", "Amt"], ["a", 1], ["a", 1], ["b", "'2"], ["c", 3], ["d", "'4"]] } });
+  globalThis.Excel = E3;
+  await E3.run(async (context) => { const ws = context.workbook.worksheets.getItem("S"); ws.getRange("B4").numberFormat = [["@"]]; ws.getRange("B6").numberFormat = [["@"]]; ws.getRange("B2:B3").numberFormat = [["0.00"], ["0.00"]]; await context.sync(); });
+  await runTool("clean_data", { address: "S!A:B", remove_duplicates: true }, { undo: [] });
+  const fmts = await E3.run(async (context) => { const r = context.workbook.worksheets.getItem("S").getRange("B2:B5"); r.load("numberFormat,values"); await context.sync(); return [r.numberFormat.flat(), r.values.flat()]; });
+  ok(!fmts[0].includes("@") && fmts[0][1] === "0.00" && JSON.stringify(fmts[1]) === "[1,2,3,4]", "converted and moved-up numbers take the column's number format, not Text", JSON.stringify(fmts));
+  globalThis.Excel = Excel;
+}
+
 // Approval and errors
 ok(toolRisk("clean_data", { remove_duplicates: true }) === "destructive" && toolRisk("clean_data", {}) === "write", "removing rows asks first; tidying cells doesn't");
 const e = await runTool("clean_data", { address: "Customers!A:D", fix_case: ["Nickname"] }, { undo: [] });

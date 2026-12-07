@@ -931,11 +931,20 @@ const tools = {
         ctx?.undo?.push({ sheet: ws.name, address: range.address.split("!").pop(), formulas: original });
         const kept = res.out.length, width = range.columnCount;
         const target = ws.getRangeByIndexes(range.rowIndex, range.columnIndex, kept, width);
-        // A cell formatted as Text would keep a written number as text: give converted cells their column's number format.
-        for (const { row, col } of res.converted) {
-          const formats = range.numberFormat.map((r) => r[col]).filter((f, i) => typeof range.values[i][col] === "number");
-          const usual = formats.sort((x, y) => formats.filter((f) => f === y).length - formats.filter((f) => f === x).length)[0] || "General";
-          ws.getRangeByIndexes(range.rowIndex + row, range.columnIndex + col, 1, 1).numberFormat = [[usual === "@" ? "General" : usual]];
+        // A cell formatted as Text shows a number left-aligned as if it were text. Converted cells, and Text-formatted
+        // cells that now hold a number because rows moved up, get their column's usual number format.
+        const usualFormat = (col) => {
+          const formats = range.numberFormat.map((r) => r[col]).filter((f, i) => f !== "@" && typeof range.values[i][col] === "number");
+          return formats.sort((x, y) => formats.filter((f) => f === y).length - formats.filter((f) => f === x).length)[0] || "General";
+        };
+        const wasConverted = new Set(res.converted.map(({ row, col }) => `${row},${col}`));
+        for (const col of res.numberCols) {
+          const usual = usualFormat(col);
+          for (let row = hasHeaders ? 1 : 0; row < kept; row++) {
+            if (typeof res.out[row][col] !== "number") continue;
+            if (range.numberFormat[row][col] === "@" || (wasConverted.has(`${row},${col}`) && range.numberFormat[row][col] !== usual))
+              ws.getRangeByIndexes(range.rowIndex + row, range.columnIndex + col, 1, 1).numberFormat = [[usual]];
+          }
         }
         target.formulas = res.out;
         if (kept < range.rowCount) ws.getRangeByIndexes(range.rowIndex + kept, range.columnIndex, range.rowCount - kept, width).clear("Contents");
