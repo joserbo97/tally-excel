@@ -115,6 +115,26 @@ function unevenLastRow(values, firstRow, firstCol) {
   return `The last row has ${last.length} cells but the rows above have ${width}. Every row starts in column ${from}, so the last row went into ${from}${row}:${to}${row}. If it was meant to start in another column (a total row usually starts in column A), clear ${from}${row}:${to}${row} and write that row on its own at the right address.`;
 }
 
+// Columns of the written block whose last two cells are the same formula one row apart (a per-row formula).
+function perRowFormulaColumns(data) {
+  if (data.length < 2) return [];
+  const norm = (f) => String(f).replace(/\s+/g, "").toUpperCase();
+  const prev = data[data.length - 2], last = data[data.length - 1];
+  return last.map((v, c) => c).filter((c) => typeof last[c] === "string" && last[c].startsWith("=") && typeof prev[c] === "string" && norm(shiftFormulaRows(prev[c], 1)) === norm(last[c]));
+}
+
+// Per-row formulas that stop while the data beside them carries on (a total column that misses the last rows).
+// `probe` is [left neighbour, own column] formulas from the last written row downwards.
+function stopsShortWarning(probe, lastRow, col, firstFormulaRow) {
+  const isData = (v) => v !== "" && v != null && !(typeof v === "string" && v.startsWith("="));
+  if (!isData(probe[0][0])) return null;
+  let n = 0;
+  while (n + 1 < probe.length && isData(probe[n + 1][0]) && (probe[n + 1][1] === "" || probe[n + 1][1] == null)) n++;
+  if (!n) return null;
+  const L = colLetter(col), left = colLetter(col - 1), rows = n === 1 ? `row ${lastRow + 1}` : `rows ${lastRow + 1}–${lastRow + n}`;
+  return `${L}${firstFormulaRow}:${L}${lastRow} has one formula per row, but the data carries on below it: ${left}${lastRow + 1}${n > 1 ? `:${left}${lastRow + n} have values` : " has a value"} and column ${L} is empty there. If ${rows} need${n === 1 ? "s" : ""} the formula too, add it (write the last formula again with fill_down_to_row ${lastRow + n}) and correct anything you computed from this column.`;
+}
+
 // Filling down shifts relative rows, like Excel's fill handle. Two slips make every filled row wrong:
 // an input cell referenced without $ (=B8 becomes B9, B10…), and a typed number meant as a counter (2, 2, 2…).
 function fillDownWarning(given, firstRow, firstCol, extra) {
@@ -343,6 +363,17 @@ const tools = {
         if (fillWarning) out.fill_warning = fillWarning;
         const uneven = fill_down_to_row == null && unevenLastRow(given, target.rowIndex + 1, target.columnIndex);
         if (uneven) out.shape_warning = uneven;
+        const perRow = perRowFormulaColumns(data).filter((c) => target.columnIndex + c > 0);
+        if (perRow.length) {
+          const c = perRow[0], lastIdx = target.rowIndex + data.length - 1;
+          const probe = ws.getRangeByIndexes(lastIdx, target.columnIndex + c - 1, Math.min(201, 1048576 - lastIdx), 2);
+          probe.load("formulas");
+          await context.sync();
+          let first = data.length - 1;
+          while (first > 0 && typeof data[first - 1][c] === "string" && data[first - 1][c].startsWith("=")) first--;
+          const short = stopsShortWarning(probe.formulas, lastIdx + 1, target.columnIndex + c, target.rowIndex + first + 1);
+          if (short) out.coverage_warning = short;
+        }
         const replaced = replacedCells(previous, target.formulas, target.rowIndex, target.columnIndex);
         if (replaced.count) {
           out.replaced_cells = replaced;

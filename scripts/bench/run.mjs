@@ -47,7 +47,8 @@ globalThis.ADDIN_BASE = process.env.ADDIN_BASE || "https://localhost:3443";
 const { TASKS: CORE, CSV_ROWS, CSV_TOTAL } = await import("./tasks.mjs");
 const { HARD_TASKS } = await import("./tasks-hard.mjs");
 const suite = String(args.suite || "core");
-const TASKS = suite === "hard" ? HARD_TASKS : suite === "all" ? [...CORE, ...HARD_TASKS] : CORE;
+// "usability": pilot runs of the usability-session tasks (scripts/usability); not part of "all".
+const TASKS = suite === "usability" ? (await import("../usability/tasks.mjs")).TASKS : suite === "hard" ? HARD_TASKS : suite === "all" ? [...CORE, ...HARD_TASKS] : CORE;
 const { snapshot } = await import("./checks.mjs");
 const { createWorkbook } = await import("../lib/mock-excel.mjs");
 const { runTurn } = await import(path.join(ROOT, "public/js/agent.js"));

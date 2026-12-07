@@ -65,6 +65,20 @@ ok(api.value("Sales!B3") === 99 && edit.replaced_cells?.count === 1, "a delibera
   globalThis.Excel = Excel;
 }
 
+// The skipped-last-row slip from the usability pilot: a Total column whose formulas stop one data row early.
+{
+  const rows = [["Region", "Q1", "Q2"], ["North", 1, 2], ["South", 3, 4], ["East", 5, 6], ["West", 7, 8]];
+  const { Excel: E3 } = createWorkbook({ sheets: { S: rows, T: [...rows, ["Total", "=SUM(B2:B5)", "=SUM(C2:C5)"]] } });
+  globalThis.Excel = E3;
+  const short = await runTool("write_range", { sheet: "S", address: "D1", values: [["Total"], ["=SUM(B2:C2)"], ["=SUM(B3:C3)"]] }, { undo: [] });
+  ok(/D2:D3 has one formula per row/.test(short.coverage_warning || "") && /C4:C5 have values/.test(short.coverage_warning) && /fill_down_to_row 5/.test(short.coverage_warning), "per-row formulas that stop above the last data row are flagged, with the rows missed", JSON.stringify(short));
+  const full = await runTool("write_range", { sheet: "S", address: "D2", values: [["=SUM(B2:C2)"]], fill_down_to_row: 5 }, { undo: [] });
+  ok(!full.coverage_warning, "formulas that reach the last data row aren't flagged", String(full.coverage_warning));
+  const aboveTotals = await runTool("write_range", { sheet: "T", address: "D2", values: [["=SUM(B2:C2)"]], fill_down_to_row: 5 }, { undo: [] });
+  ok(!aboveTotals.coverage_warning, "a total row of formulas below the data doesn't count as data", String(aboveTotals.coverage_warning));
+  globalThis.Excel = Excel;
+}
+
 // Pure helper: column letters and the list limit.
 const many = replacedCells([Array(30).fill("x")], [Array(30).fill("y")], 0, 25);
 ok(many.count === 30 && many.cells.length === 12 && many.cells[0].cell === "Z1" && many.cells[1].cell === "AA1", "counts all, lists the first 12, letters past Z", JSON.stringify(many.cells.slice(0, 2)));
